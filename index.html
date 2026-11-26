@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Knight Elite - Flash Remake</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="flash-wrapper">
+    <!-- Top Flash portal style header -->
+    <div id="portal-bar">
+      <div class="portal-brand">
+        <span class="flash-badge">FLASH</span>
+        <strong>KNIGHT ELITE</strong>
+        <span class="subtitle">Castle Defense Remake (50 Vln)</span>
+      </div>
+      <div class="portal-controls">
+        <button id="btn-dev-toggle" class="portal-btn dev-btn" title="Vývojářský panel pro testování [§]">🛠️ DEV</button>
+        <button id="btn-sound" class="portal-btn" title="Rychle zapnout/vypnout veškerý zvuk">🔊 Zvuk: ZAP</button>
+        <button id="btn-settings" class="portal-btn" title="Nastavení hlasitosti (Main, Hudba, Effects)">⚙️ Nastavení</button>
+        <button id="btn-shop-open" class="portal-btn highlight-btn" title="Zbrojnice a Vylepšení (Mezerník / ESC)">🏰 Zbrojnice &amp; Hrad [SPACE]</button>
+        <button id="btn-help" class="portal-btn" title="Ovládání">❓ Ovládání</button>
+      </div>
+    </div>
+
+    <!-- Main Game Container (1280x780 widescreen with scrollable 1920x1200 world) -->
+    <div id="game-container">
+      <canvas id="game-canvas" width="1280" height="780"></canvas>
+
+      <!-- Top HUD Overlay (Centered Wave Banner + Top-Right Gold/SP) -->
+      <div id="hud-top">
+        <div class="hud-top-spacer"></div>
+
+        <div class="hud-box wave-box">
+          <div id="hud-wave-title">VLNA 1 / 50</div>
+          <div id="hud-wave-sub">Pevnost v klidu – připrav se!</div>
+        </div>
+
+        <div class="hud-box gold-box">
+          <div class="gold-row">
+            <span class="gold-icon">🪙</span>
+            <span id="hud-gold">120</span>
+          </div>
+          <span class="sp-badge" id="hud-sp-badge" style="display:none;">⭐ +<span id="hud-sp">0</span></span>
+        </div>
+      </div>
+
+      <!-- Bottom-Left Circular Minimap (Unlocked for 400 Gold in Fortress Upgrades) -->
+      <div id="minimap-wrap" class="hidden" title="Taktická minimapa pevnosti">
+        <canvas id="minimap-canvas" width="154" height="154"></canvas>
+      </div>
+
+      <!-- Bottom RPG HUD (Red HP Orb + Action Bar + Blue XP Orb + Wave Button) -->
+      <div id="hud-bottom">
+        <div class="hud-bottom-spacer"></div>
+
+        <div class="rpg-bar-cluster">
+          <!-- Keycap Hints Strip -->
+          <div class="hud-quick-actions">
+            <div class="action-hint"><kbd>WASD</kbd><span>Pohyb</span></div>
+            <div class="action-hint"><kbd>SHIFT</kbd><span>Dash</span></div>
+            <div class="action-hint"><kbd>R</kbd><span>Řev</span></div>
+            <div class="action-hint"><kbd>F</kbd><span>Oprava</span></div>
+            <div class="action-hint"><kbd>G</kbd><span id="hud-stance">Držet brány</span></div>
+            <div class="action-hint"><kbd>H</kbd><span>Lektvar</span></div>
+          </div>
+
+          <div class="rpg-main-dock">
+            <!-- Left HP Bar & Red Globe -->
+            <div class="hp-side-box">
+              <div class="bar-wrap hp-wrap">
+                <div id="hud-hp-bar" class="bar-fill hp-fill" style="width: 100%"></div>
+                <span id="hud-hp-text" class="bar-text">160 / 160</span>
+              </div>
+              <div class="hud-orb-label">ZDRAVÍ RYTÍŘE</div>
+            </div>
+
+            <div class="rpg-orb hp-orb" title="Zdraví rytíře">
+              <div class="orb-liquid hp-liquid" id="hud-hp-orb-fill" style="height: 100%"></div>
+              <div class="orb-gloss"></div>
+            </div>
+
+            <!-- Center Metallic Icon Slots -->
+            <div class="rpg-slots-frame">
+              <div class="rpg-slot active" id="slot-melee" title="Zbraň nablízko [1 / Q]">
+                <div class="slot-icon">⚔️</div>
+                <div class="slot-mini-label" id="hud-melee-name">Meč</div>
+                <div class="slot-key-tag">Q</div>
+              </div>
+
+              <div class="rpg-slot" id="slot-ranged" title="Střelná zbraň [2 / E]">
+                <div class="slot-icon">🏹</div>
+                <div class="slot-mini-label" id="hud-ranged-name">Kuše</div>
+                <div class="slot-key-tag">E</div>
+              </div>
+
+              <div class="rpg-slot ult-slot ult-ready" id="slot-ult" title="Ultimátní schopnost [R]: Bojový řev (90 DMG, 1× za vlnu)">
+                <div class="slot-icon">🦁</div>
+                <div class="slot-mini-label" id="hud-ult-status">Řev</div>
+                <div class="slot-key-tag">R</div>
+              </div>
+
+              <div class="rpg-slot dash-slot dash-ready" id="slot-dash" title="Rytířský úskok [SHIFT]">
+                <div class="slot-icon">💨</div>
+                <div class="slot-mini-label" id="hud-dash-status">10s</div>
+                <div class="slot-key-tag">SHIFT</div>
+              </div>
+
+              <div class="rpg-slot potion-slot" id="slot-potion" title="Léčivý lektvar [H] (+60% HP)">
+                <div class="slot-icon">🧪</div>
+                <div class="slot-count-badge" id="hud-potions">2</div>
+                <div class="slot-key-tag">H</div>
+              </div>
+            </div>
+
+            <!-- Right Blue XP Globe & Level Bar -->
+            <div class="rpg-orb xp-orb" title="Zkušenosti a Úroveň">
+              <div class="orb-liquid xp-liquid" id="hud-xp-orb-fill" style="height: 0%"></div>
+              <div class="orb-gloss"></div>
+            </div>
+
+            <div class="xp-side-box">
+              <div class="bar-wrap xp-wrap">
+                <div id="hud-xp-bar" class="bar-fill xp-fill" style="width: 0%"></div>
+                <span id="hud-lvl-text" class="bar-text">Úroveň 1 (0/100 XP)</span>
+              </div>
+              <div class="hud-orb-label">ÚROVEŇ &amp; XP</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="wave-action-wrap">
+          <button id="btn-next-wave" class="flash-action-btn pulse">⚔️ SPUSTIT VLNU 1</button>
+        </div>
+      </div>
+
+      <!-- Center Floating Banner for Wave Announcements -->
+      <div id="wave-banner" class="hidden">
+        <div id="wave-banner-title">VLNA 1</div>
+        <div id="wave-banner-sub">Skřetí průzkumníci útočí na brány!</div>
+      </div>
+
+      <!-- Context Prompt (Repair / Saw / Info) -->
+      <div id="context-prompt" class="hidden">Drž [F] pro opravu barikády</div>
+
+      <!-- Developer / Testing Floating Panel [F9] -->
+      <div id="dev-panel" class="hidden">
+        <div class="dev-header">
+          <span>🛠️ DEV TEST PANEL [§]</span>
+          <button id="btn-dev-close" class="dev-close-btn">✖</button>
+        </div>
+
+        <div class="dev-section">
+          <div class="dev-sec-title">Zdroje &amp; Hráč</div>
+          <div class="dev-btn-grid">
+            <button id="dev-gold" class="dev-act-btn">+5 000 🪙</button>
+            <button id="dev-sp" class="dev-act-btn">+10 ⭐ Bodů</button>
+            <button id="dev-god" class="dev-act-btn">🛡️ God Mode: VYP</button>
+            <button id="dev-cd" class="dev-act-btn">⚡ Reset CD &amp; Ult</button>
+            <button id="dev-max" class="dev-act-btn">👑 Odemknout vše</button>
+            <button id="dev-heal-all" class="dev-act-btn">❤️ Heal &amp; Brány 100%</button>
+          </div>
+        </div>
+
+        <div class="dev-section">
+          <div class="dev-sec-title">Vlny &amp; Boj</div>
+          <div class="dev-wave-row">
+            <input type="number" id="dev-wave-input" min="1" max="50" value="10" />
+            <button id="dev-set-wave" class="dev-act-btn">Skočit na vlnu</button>
+          </div>
+          <div class="dev-btn-grid" style="margin-top:6px;">
+            <button id="dev-kill-all" class="dev-act-btn danger-btn">💀 Zabít vše</button>
+            <button id="dev-break-gates" class="dev-act-btn danger-btn">💥 Zničit brány</button>
+            <button id="dev-speed" class="dev-act-btn">⏩ Rychlost: 1x</button>
+          </div>
+        </div>
+
+        <div class="dev-section">
+          <div class="dev-sec-title">Spawn Nepřátel (Test Spritů)</div>
+          <div class="dev-btn-grid">
+            <button class="dev-act-btn dev-spawn-btn" data-type="orc">+ Basic Orc</button>
+            <button class="dev-act-btn dev-spawn-btn" data-type="crossbow_orc">+ Crossbowman</button>
+            <button class="dev-act-btn dev-spawn-btn" data-type="rogue">+ Orc Rogue</button>
+            <button class="dev-act-btn dev-spawn-btn" data-type="berserker">+ Berserker</button>
+            <button class="dev-act-btn dev-spawn-btn" data-type="ogre">+ Armored Orc</button>
+            <button class="dev-act-btn dev-spawn-btn" data-type="warlord_boss">+ BOSS</button>
+            <button id="dev-spawn-squad" class="dev-act-btn" style="grid-column: span 2;">+ Všechny typy</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Title Screen Overlay (Classic Flash Menu) -->
+      <div id="title-screen" class="overlay-screen">
+        <div class="title-card">
+          <div class="studio-tag">WARNOCKWORLD / SUPERHRY FLASH KLASIKA</div>
+          <h1 class="game-logo">KNIGHT <span>ELITE</span></h1>
+          <p class="game-tagline">Ubraň poslední pevnost království proti 50 vlnám skřetů, goblinů a ogrů!</p>
+
+          <div class="title-features">
+            <div class="feat-item">⚔️ <strong>Zbraně &amp; Orcbane</strong><br/>Kupuj meče, sekery, kuše, štíty a brnění</div>
+            <div class="feat-item">🏰 <strong>4 Hradní Brány</strong><br/>Opravuj barikády [F], stavěj bodce a pilové pasti</div>
+            <div class="feat-item">🛡️ <strong>Vlastní Armáda</strong><br/>Najímej vojáky, lučištníky, rytíře a arcimágy</div>
+            <div class="feat-item">⭐ <strong>Strom Dovedností</strong><br/>Získávej XP, zvyšuj úroveň a odemykej talenty</div>
+          </div>
+
+          <div class="title-buttons">
+            <button id="btn-start-game" class="big-flash-btn">▶ HRÁT HRU (NOVÁ KAMPANĚ)</button>
+            <button id="btn-continue-game" class="big-flash-btn secondary-btn" style="display:none;">⏭ POKRAČOVAT V ULOŽENÉ HŘE</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Armory / Castle Upgrade / Troops / Skills Modal (Pause & Inter-wave menu) -->
+      <div id="shop-modal" class="overlay-screen hidden">
+        <div class="shop-window">
+          <div class="shop-header">
+            <div class="shop-title-wrap">
+              <h2>🏰 KRÁLOVSKÁ ZBROJNICE &amp; PEVNOST</h2>
+              <span id="shop-wave-status">Příprava před vlnou 1</span>
+            </div>
+            <div class="shop-resources">
+              <span class="res-pill gold-pill">🪙 Zlato: <strong id="shop-gold">100</strong></span>
+              <span class="res-pill sp-pill">⭐ Dovednostní body: <strong id="shop-sp">0</strong></span>
+            </div>
+            <button id="btn-shop-close" class="close-btn">✖ ZAVŘÍT [SPACE]</button>
+          </div>
+
+          <div class="shop-tabs">
+            <button class="shop-tab active" data-tab="tab-weapons">⚔️ Zbraně &amp; Zbroj</button>
+            <button class="shop-tab" data-tab="tab-fort">🧱 Pevnost &amp; Pasti (4 Brány)</button>
+            <button class="shop-tab" data-tab="tab-troops">🛡️ Najmout Vojsko</button>
+            <button class="shop-tab" data-tab="tab-skills">⭐ Strom Dovedností</button>
+          </div>
+
+          <div class="shop-content">
+            <!-- TAB 1: Weapons & Armor -->
+            <div id="tab-weapons" class="tab-pane active">
+              <div class="shop-columns">
+                <div class="shop-col">
+                  <h3>🗡️ Zbraně nablízko (Melee)</h3>
+                  <p class="col-note">Tip: Šetři zlato na silnější zbraně jako <em>Orcbane</em>!</p>
+                  <div id="list-melee" class="item-list"></div>
+                </div>
+                <div class="shop-col">
+                  <h3>🏹 Střelné zbraně (Ranged)</h3>
+                  <p class="col-note">Střílej přes hradby a barikády pomocí [Q / E].</p>
+                  <div id="list-ranged" class="item-list"></div>
+                </div>
+                <div class="shop-col">
+                  <h3>🛡️ Zbroj, Štíty &amp; Lektvary</h3>
+                  <p class="col-note">Snižuje poškození od skřetů a zvyšuje životy.</p>
+                  <div id="list-armor" class="item-list"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- TAB 2: Fortification & Traps -->
+            <div id="tab-fort" class="tab-pane">
+              <div class="shop-columns">
+                <div class="shop-col">
+                  <h3>🚪 Vylepšení 4 Hradních Barikád</h3>
+                  <p class="col-note">Zvyšuje maximální výdrž všech 4 bran a opraví je.</p>
+                  <div id="list-barricades" class="item-list"></div>
+                </div>
+                <div class="shop-col">
+                  <h3>⚙️ Hradní Pasti &amp; Opevnění</h3>
+                  <p class="col-note">Bodce a cirkulárky zraňují skřety bušící do bran!</p>
+                  <div id="list-traps" class="item-list"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- TAB 3: Troops -->
+            <div id="tab-troops" class="tab-pane">
+              <div class="troop-summary-bar">
+                <span>Aktivní posádka hradu: <strong id="troop-count-text">0 / 16</strong> jednotek</span>
+                <button id="btn-heal-troops" class="small-buy-btn">➕ Vyléčit všechny jednotky (40 🪙)</button>
+              </div>
+              <div id="list-troops" class="troop-grid"></div>
+            </div>
+
+            <!-- TAB 4: RPG Skill Tree -->
+            <div id="tab-skills" class="tab-pane">
+              <div class="skill-header-note">
+                Za zabíjení skřetů získáváš zkušenosti (XP). Každá úroveň ti přidá <strong>1 Dovednostní bod (⭐)</strong>.
+              </div>
+              <div id="list-skills" class="skill-grid"></div>
+            </div>
+          </div>
+
+          <div class="shop-footer">
+            <div class="footer-tip">💡 <strong>Tip:</strong> Stůj u poškozené brány a drž <kbd>F</kbd> pro rychlou opravu zdarma!</div>
+            <div class="footer-actions">
+              <button id="btn-shop-resume" class="big-flash-btn">⚔️ ZPĚT DO BOJE</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Audio Settings Modal -->
+      <div id="settings-modal" class="overlay-screen hidden">
+        <div class="help-card settings-card">
+          <h2>⚙️ NASTAVENÍ ZVUKU</h2>
+          <p class="settings-sub">Uprav si hlasitost jednotlivých zvukových kanálů.</p>
+
+          <div class="audio-sliders">
+            <div class="slider-row">
+              <div class="slider-head">
+                <label for="vol-main">🔊 Main (Hlavní hlasitost)</label>
+                <span id="val-main">100 %</span>
+              </div>
+              <div class="slider-controls">
+                <input type="range" id="vol-main" min="0" max="100" value="100" />
+                <button id="mute-main" class="mute-mini-btn" title="Ztlumit/Zapnout Main">🔊</button>
+              </div>
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-head">
+                <label for="vol-music">🎵 Hudba (Bojová hudba)</label>
+                <span id="val-music">45 %</span>
+              </div>
+              <div class="slider-controls">
+                <input type="range" id="vol-music" min="0" max="100" value="45" />
+                <button id="mute-music" class="mute-mini-btn" title="Ztlumit/Zapnout Hudbu">🔊</button>
+              </div>
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-head">
+                <label for="vol-effects">⚔️ Effects (Zvukové efekty)</label>
+                <span id="val-effects">85 %</span>
+              </div>
+              <div class="slider-controls">
+                <input type="range" id="vol-effects" min="0" max="100" value="85" />
+                <button id="mute-effects" class="mute-mini-btn" title="Ztlumit/Zapnout Efekty">🔊</button>
+              </div>
+            </div>
+          </div>
+
+          <button id="btn-settings-close" class="big-flash-btn">✓ ULOŽIT A ZPĚT</button>
+        </div>
+      </div>
+
+      <!-- Help Modal -->
+      <div id="help-modal" class="overlay-screen hidden">
+        <div class="help-card">
+          <h2>❓ OVLÁDÁNÍ A PRAVIDLA KNIGHT ELITE</h2>
+          <ul class="help-list">
+            <li><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> nebo <kbd>Šipky</kbd> – Pohyb rytíře po nádvoří</li>
+            <li><kbd>SHIFT</kbd> – <strong>Rychlý úskok (Dash)</strong> ve směru pohybu nebo kurzoru (základní cooldown 10 s, lze postupně vylepšovat až na 2.5 s)</li>
+            <li><kbd>Levé tlačítko myši</kbd> – Útok mečem nebo výstřel z kuše směrem ke kurzoru</li>
+            <li><kbd>Q</kbd> nebo <kbd>E</kbd> (případně <kbd>1</kbd> / <kbd>2</kbd>) – Přepnutí mezi zbraní nablízko a kuší</li>
+            <li><kbd>R</kbd> – <strong>Ultimátní schopnost: Bojový řev</strong> (1× za kolo/vlnu způsobí 90 DMG všem nepřátelům 3 metry před rytířem a odhodí je)</li>
+            <li><kbd>F</kbd> – Oprava nejbližší barikády (stůj u brány a drž <kbd>F</kbd>)</li>
+            <li><kbd>G</kbd> – Přepnutí rozkazu pro tvé vojáky (<strong>Bránit brány</strong> vs. <strong>Následovat rytíře</strong>)</li>
+            <li><kbd>H</kbd> – Vypít léčivý lektvar (doplní 60 % zdraví)</li>
+            <li><kbd>Mezerník</kbd> nebo <kbd>ESC</kbd> – Otevřít Zbrojnici, Vylepšení hradu, Vojsko a Dovednosti</li>
+          </ul>
+          <p class="help-strategy">
+            <strong>Jak přežít 50 vln:</strong> Nenech skřety prorazit všechny brány najednou. Investuj brzy do <em>Bodců u bran</em>, najmi <em>Lučištníky</em> a <em>Mágy</em>, kteří střílejí přes barikády, a šetři zlato na silné zbraně jako <strong>Orcbane</strong>!
+          </p>
+          <button id="btn-help-close" class="big-flash-btn">ROZUMÍM, DO BOJE!</button>
+        </div>
+      </div>
+
+      <!-- Game Over / Victory Modal -->
+      <div id="end-modal" class="overlay-screen hidden">
+        <div class="help-card" id="end-card">
+          <h2 id="end-title">KONEC HRY</h2>
+          <p id="end-desc">Pevnost padla!</p>
+          <div id="end-stats" class="end-stats-box"></div>
+          <div class="end-buttons">
+            <button id="btn-retry-wave" class="big-flash-btn">🔄 ZOPAKOVAT AKTUÁLNÍ VLNU</button>
+            <button id="btn-restart-all" class="big-flash-btn secondary-btn">🆕 HRÁT OD ZAČÁTKU (VLNA 1)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>

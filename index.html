@@ -28,9 +28,14 @@
     <div id="game-container">
       <canvas id="game-canvas" width="1280" height="780"></canvas>
 
-      <!-- Top HUD Overlay (Centered Wave Banner + Top-Right Gold/SP) -->
+      <!-- Top HUD Overlay (Top-Left Kills + Centered Wave Banner + Top-Right Gold/SP) -->
       <div id="hud-top">
-        <div class="hud-top-spacer"></div>
+        <div class="hud-box kill-box" title="Počet zabitých nepřátel">
+          <div class="kill-row">
+            <span class="kill-icon">💀</span> <span style="font-size:11px; color:#cbd5e1; font-weight:700;">ZABITÍ:</span>
+            <span id="hud-kills">0</span>
+          </div>
+        </div>
 
         <div class="hud-box wave-box">
           <div id="hud-wave-title">VLNA 1 / 50</div>
@@ -46,6 +51,16 @@
         </div>
       </div>
 
+      <div id="boss-hp-wrap" class="hidden">
+        <div class="boss-hp-label">👑 SKŘETÍ VOJEVŮDCE (BOSS)</div>
+        <div class="boss-hp-track">
+          <div id="boss-hp-fill" style="width: 100%"></div>
+        </div>
+      </div>
+
+      <!-- Active Archetype / Combo Badges Strip -->
+      <div id="active-combos-bar"></div>
+
       <!-- Bottom-Left Circular Minimap (Unlocked for 400 Gold in Fortress Upgrades) -->
       <div id="minimap-wrap" class="hidden" title="Taktická minimapa pevnosti">
         <canvas id="minimap-canvas" width="154" height="154"></canvas>
@@ -59,8 +74,8 @@
           <!-- Keycap Hints Strip -->
           <div class="hud-quick-actions">
             <div class="action-hint"><kbd>WASD</kbd><span>Pohyb</span></div>
-            <div class="action-hint"><kbd>SHIFT</kbd><span>Dash</span></div>
-            <div class="action-hint"><kbd>R</kbd><span>Řev</span></div>
+            <div class="action-hint"><kbd>SHIFT</kbd><span>Spell</span></div>
+            <div class="action-hint"><kbd>R</kbd><span>Ultimátka</span></div>
             <div class="action-hint"><kbd>F</kbd><span>Oprava</span></div>
             <div class="action-hint"><kbd>G</kbd><span id="hud-stance">Držet brány</span></div>
             <div class="action-hint"><kbd>H</kbd><span>Lektvar</span></div>
@@ -69,11 +84,11 @@
           <div class="rpg-main-dock">
             <!-- Left HP Bar & Red Globe -->
             <div class="hp-side-box">
-              <div class="bar-wrap hp-wrap">
+              <div class="bar-wrap hp-wrap" id="hud-hp-wrap">
                 <div id="hud-hp-bar" class="bar-fill hp-fill" style="width: 100%"></div>
-                <span id="hud-hp-text" class="bar-text">160 / 160</span>
+                <span id="hud-hp-text" class="bar-text"></span>
               </div>
-              <div class="hud-orb-label">ZDRAVÍ RYTÍŘE</div>
+              <div class="hud-orb-label">ZDRAVÍ HRDINY</div>
             </div>
 
             <div class="rpg-orb hp-orb" title="Zdraví rytíře">
@@ -95,15 +110,15 @@
                 <div class="slot-key-tag">E</div>
               </div>
 
-              <div class="rpg-slot ult-slot ult-ready" id="slot-ult" title="Ultimátní schopnost [R]: Bojový řev (90 DMG, 1× za vlnu)">
-                <div class="slot-icon">🦁</div>
-                <div class="slot-mini-label" id="hud-ult-status">Řev</div>
+              <div class="rpg-slot ult-slot ult-ready" id="slot-ult" title="Ultimátní schopnost [R] (1× za vlnu – mění se podle výbavy a požehnání)">
+                <div class="slot-icon" id="hud-ult-icon">🦁</div>
+                <div class="slot-mini-label" id="hud-ult-status">Ultimátka</div>
                 <div class="slot-key-tag">R</div>
               </div>
 
-              <div class="rpg-slot dash-slot dash-ready" id="slot-dash" title="Rytířský úskok [SHIFT]">
-                <div class="slot-icon">💨</div>
-                <div class="slot-mini-label" id="hud-dash-status">10s</div>
+              <div class="rpg-slot dash-slot dash-ready" id="slot-dash" title="Pohybový spell [SHIFT] (mění se podle výbavy a požehnání)">
+                <div class="slot-icon" id="hud-dash-icon">💨</div>
+                <div class="slot-mini-label" id="hud-dash-status">Spell</div>
                 <div class="slot-key-tag">SHIFT</div>
               </div>
 
@@ -121,9 +136,9 @@
             </div>
 
             <div class="xp-side-box">
-              <div class="bar-wrap xp-wrap">
+              <div class="bar-wrap xp-wrap" id="hud-xp-wrap">
                 <div id="hud-xp-bar" class="bar-fill xp-fill" style="width: 0%"></div>
-                <span id="hud-lvl-text" class="bar-text">Úroveň 1 (0/100 XP)</span>
+                <span id="hud-lvl-text" class="bar-text">Úroveň 1</span>
               </div>
               <div class="hud-orb-label">ÚROVEŇ &amp; XP</div>
             </div>
@@ -160,6 +175,9 @@
             <button id="dev-cd" class="dev-act-btn">⚡ Reset CD &amp; Ult</button>
             <button id="dev-max" class="dev-act-btn">👑 Odemknout vše</button>
             <button id="dev-heal-all" class="dev-act-btn">❤️ Heal &amp; Brány 100%</button>
+            <button id="dev-blessing" class="dev-act-btn">✨ Test Blessing</button>
+            <button id="dev-moldy" class="dev-act-btn">🧀 Plesnivý Armor</button>
+            <button id="dev-archer-stat" class="dev-act-btn" style="grid-column: span 2;">🏹 Nastavit 85%+ DMG Lukem</button>
           </div>
         </div>
 
@@ -275,7 +293,7 @@
             <div id="tab-troops" class="tab-pane">
               <div class="troop-summary-bar">
                 <span>Aktivní posádka hradu: <strong id="troop-count-text">0 / 16</strong> jednotek</span>
-                <button id="btn-heal-troops" class="small-buy-btn">➕ Vyléčit všechny jednotky (40 🪙)</button>
+                <button id="btn-heal-troops" class="small-buy-btn">➕ Vyléčit všechny jednotky (55 🪙)</button>
               </div>
               <div id="list-troops" class="troop-grid"></div>
             </div>
@@ -348,13 +366,13 @@
         <div class="help-card">
           <h2>❓ OVLÁDÁNÍ A PRAVIDLA KNIGHT ELITE</h2>
           <ul class="help-list">
-            <li><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> nebo <kbd>Šipky</kbd> – Pohyb rytíře po nádvoří</li>
-            <li><kbd>SHIFT</kbd> – <strong>Rychlý úskok (Dash)</strong> ve směru pohybu nebo kurzoru (základní cooldown 10 s, lze postupně vylepšovat až na 2.5 s)</li>
-            <li><kbd>Levé tlačítko myši</kbd> – Útok mečem nebo výstřel z kuše směrem ke kurzoru</li>
-            <li><kbd>Q</kbd> nebo <kbd>E</kbd> (případně <kbd>1</kbd> / <kbd>2</kbd>) – Přepnutí mezi zbraní nablízko a kuší</li>
-            <li><kbd>R</kbd> – <strong>Ultimátní schopnost: Bojový řev</strong> (1× za kolo/vlnu způsobí 90 DMG všem nepřátelům 3 metry před rytířem a odhodí je)</li>
+            <li><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> nebo <kbd>Šipky</kbd> – Pohyb hrdiny po nádvoří</li>
+            <li><kbd>SHIFT</kbd> – <strong>Pohybový spell</strong> (Dash, Roll, Power Dash nebo Kaluž krve – mění se podle tvé výbavy a požehnání; cooldown lze vylepšovat)</li>
+            <li><kbd>Levé tlačítko myši</kbd> – Útok zbraní nablízko nebo výstřel střelnou zbraní směrem ke kurzoru</li>
+            <li><kbd>Q</kbd> nebo <kbd>E</kbd> (případně <kbd>1</kbd> / <kbd>2</kbd>) – Přepnutí mezi zbraní nablízko a střelnou zbraní</li>
+            <li><kbd>R</kbd> – <strong>Ultimátní schopnost</strong> (1× za vlnu – mění se podle tvého buildu a požehnání: Řev, Holy Enhance, Smoke Bomb, Salva šípů, Suck U Dry, Madness ult nebo 3× Vlny ohně)</li>
             <li><kbd>F</kbd> – Oprava nejbližší barikády (stůj u brány a drž <kbd>F</kbd>)</li>
-            <li><kbd>G</kbd> – Přepnutí rozkazu pro tvé vojáky (<strong>Bránit brány</strong> vs. <strong>Následovat rytíře</strong>)</li>
+            <li><kbd>G</kbd> – Přepnutí rozkazu pro tvé vojáky (<strong>Bránit brány</strong> vs. <strong>Následovat hrdinu</strong>)</li>
             <li><kbd>H</kbd> – Vypít léčivý lektvar (doplní 60 % zdraví)</li>
             <li><kbd>Mezerník</kbd> nebo <kbd>ESC</kbd> – Otevřít Zbrojnici, Vylepšení hradu, Vojsko a Dovednosti</li>
           </ul>
@@ -362,6 +380,21 @@
             <strong>Jak přežít 50 vln:</strong> Nenech skřety prorazit všechny brány najednou. Investuj brzy do <em>Bodců u bran</em>, najmi <em>Lučištníky</em> a <em>Mágy</em>, kteří střílejí přes barikády, a šetři zlato na silné zbraně jako <strong>Orcbane</strong>!
           </p>
           <button id="btn-help-close" class="big-flash-btn">ROZUMÍM, DO BOJE!</button>
+        </div>
+      </div>
+
+      <!-- Blessing / Archetype Card Choice Modal (Waves 10, 25, 40) -->
+      <div id="blessing-modal" class="overlay-screen hidden">
+        <div class="blessing-window">
+          <div class="blessing-header">
+            <h2>✨ VÝBĚR POŽEHNÁNÍ (BLESSING)</h2>
+            <p id="blessing-subtitle">Vyber si 1 ze 3 karet požehnání.</p>
+          </div>
+          <div id="blessing-cards" class="blessing-cards-grid"></div>
+          <div class="blessing-footer">
+            <div id="blessing-decline-info" class="blessing-decline-note">Odmítnutých požehnání: 0</div>
+            <button id="btn-blessing-decline" class="decline-blessing-btn">✖ Odmítnout požehnání</button>
+          </div>
         </div>
       </div>
 
@@ -380,6 +413,12 @@
     </div>
   </div>
 
-  <script src="game.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/blessings.js"></script>
+  <script src="js/waves_input.js"></script>
+  <script src="js/combat.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/ui.js"></script>
 </body>
 </html>

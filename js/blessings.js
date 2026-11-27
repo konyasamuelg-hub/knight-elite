@@ -73,6 +73,7 @@ const BLESSING_CARDS = [
     id: 'madness_power',
     name: 'Šílená síla',
     icon: '🔮',
+    img: 'icons/madness_power.jpg',
     tag: 'MADNESS • BOHYNĚ',
     theme: 'madness',
     desc: 'BOHYNĚ ŠÍLENSTVÍ: +100 % ke všemu poškození! Daň: -35 % maximálního zdraví.',
@@ -82,6 +83,7 @@ const BLESSING_CARDS = [
     id: 'madness_haste',
     name: 'Šílený spěch',
     icon: '⚡',
+    img: 'icons/madness_haste.jpg',
     tag: 'MADNESS • BOHYNĚ',
     theme: 'madness',
     desc: 'BOHYNĚ ŠÍLENSTVÍ: +80 % rychlost útoku a +30 % rychlost pohybu! Daň: Hradní brány dostávají o +35 % větší poškození.',
@@ -91,6 +93,7 @@ const BLESSING_CARDS = [
     id: 'madness_greed',
     name: 'Zlaté šílenství',
     icon: '👁️',
+    img: 'icons/madness_greed.jpg',
     tag: 'MADNESS • BOHYNĚ',
     theme: 'madness',
     desc: 'BOHYNĚ ŠÍLENSTVÍ: +150 % zlata ze všech zabitých skřetů! Daň: -25 % k obraně hráče.',
@@ -312,13 +315,13 @@ function getBlessingStatMultipliers() {
 function getActiveUltInfo() {
   const c = getActiveCombos();
   if (c.blessingLord) {
-    return { id: 'lord_fire', name: '3× Oheň', icon: '🔥', img: 'icons/blessing_lord.jpg', desc: 'Blessing of the Lord [R]: 3 vlny ohně do všech směrů!' };
+    return { id: 'lord_fire', name: '3× Oheň', icon: '🔥', img: 'icons/lord_fire.jpg', desc: 'Blessing of the Lord [R]: 3 vlny ohně do všech směrů!' };
   }
   if (c.bloodLord) {
     return { id: 'suck_u_dry', name: 'Suck Dry', icon: '🩸', img: 'icons/suck_u_dry.jpg', desc: 'Blood Lord [R]: Vysaje cíli u kurzoru 50 % HP bez omezení a oslabí mu staty!' };
   }
   if (c.archer) {
-    return { id: 'arrow_volley', name: 'Salva', icon: '🏹', img: 'icons/archer_card.jpg', desc: 'Archer [R]: Vystřelí 20 šípů na kurzor (250 % DMG + Slow pole)!' };
+    return { id: 'arrow_volley', name: 'Salva', icon: '🏹', img: 'icons/arrow_volley.jpg', desc: 'Archer [R]: Vystřelí 20 šípů na kurzor (250 % DMG + Slow pole)!' };
   }
   if (c.holyEnhance) {
     return { id: 'holy_enhance', name: 'Holy Buff', icon: '✨', img: 'icons/holy_enhance.jpg', desc: 'Paladin [R]: Vyléčí hráče i pěšáky o 30 % a posílí rychlost, útok a obranu!' };
@@ -516,8 +519,18 @@ function checkWaveMilestonesAndBuffs() {
 // --------------------------------------------------------------------------
 // BLESSING MODAL LOGIC (After Waves 10, 25, 40 or DEV Trigger)
 // --------------------------------------------------------------------------
+function shuffleArray(arr) {
+  const copy = arr.slice();
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
 function getBlessingOfferCards() {
   const owned = new Set(state.blessings || []);
+  const lastOffered = new Set(state.lastOfferedBlessings || []);
   const available = BLESSING_CARDS.filter(c => !owned.has(c.id) && c.isEligible());
 
   const chosen = [];
@@ -525,29 +538,41 @@ function getBlessingOfferCards() {
   const lordCard = available.find(c => c.id === 'blessing_lord');
   if (lordCard) chosen.push(lordCard);
 
-  // Prioritize archetype/combo-specific cards next
-  const priorityIds = ['smelly_feet', 'archer_card', 'blood_pact', 'blood_frenzy', 'madness_power', 'madness_haste', 'madness_greed', 'frost_touch', 'warrior_mastery'];
-  for (const pid of priorityIds) {
-    if (chosen.length >= 3) break;
-    const found = available.find(c => c.id === pid && !chosen.includes(c));
-    if (found) chosen.push(found);
-  }
+  // Prefer cards not shown in the previous declined offer so declining rerolls!
+  const freshPool = shuffleArray(available.filter(c => !chosen.includes(c) && !lastOffered.has(c.id)));
+  const repeatPool = shuffleArray(available.filter(c => !chosen.includes(c) && lastOffered.has(c.id)));
 
-  // Fill remaining slots with remaining eligible cards
-  for (const c of available) {
+  const priorityIds = new Set(['smelly_feet', 'archer_card', 'blood_pact', 'blood_frenzy', 'madness_power', 'madness_haste', 'madness_greed', 'frost_touch', 'warrior_mastery']);
+
+  // 1) Fresh archetype/combo cards first, then fresh general cards
+  for (const c of freshPool.filter(x => priorityIds.has(x.id))) {
     if (chosen.length >= 3) break;
-    if (!chosen.includes(c)) chosen.push(c);
+    chosen.push(c);
+  }
+  for (const c of freshPool.filter(x => !priorityIds.has(x.id))) {
+    if (chosen.length >= 3) break;
+    chosen.push(c);
+  }
+  // 2) Fallback to shuffled repeats only if fewer than 3 fresh cards exist
+  for (const c of repeatPool) {
+    if (chosen.length >= 3) break;
+    chosen.push(c);
   }
 
   return chosen.slice(0, 3);
 }
 
+let devBlessingSandboxMode = false;
+
 function openBlessingModal(milestoneWave = null) {
   if (!state) return;
+  devBlessingSandboxMode = false;
   const modal = document.getElementById('blessing-modal');
   const grid = document.getElementById('blessing-cards');
   const sub = document.getElementById('blessing-subtitle');
+  const decBtn = document.getElementById('btn-blessing-decline');
   if (!modal || !grid) return;
+  if (decBtn) decBtn.textContent = '✖ Odmítnout požehnání';
 
   if (milestoneWave && !state.blessingMilestonesDone.includes(milestoneWave)) {
     state.blessingMilestonesDone.push(milestoneWave);
@@ -558,6 +583,7 @@ function openBlessingModal(milestoneWave = null) {
   syncBattleMusicState();
 
   const cards = getBlessingOfferCards();
+  state.lastOfferedBlessings = cards.map(c => c.id);
   const combos = getActiveCombos();
   if (isLordBlessingEligible()) {
     sub.textContent = '👑 Splnil jsi tajnou podmínku! Bohové ti nabízejí BLESSING OF THE LORD!';
@@ -566,9 +592,10 @@ function openBlessingModal(milestoneWave = null) {
   } else if (combos.bloodLord) {
     sub.textContent = '🩸 Cesta Blood Lorda je otevřena – zvol si krvavé požehnání!';
   } else {
-    sub.textContent = 'Vyber si 1 ze 3 karet požehnání (nebo odmítni pro tajnou cestu Blessing of the Lord).';
+    sub.textContent = 'Vyber si 1 ze 3 karet požehnání (odmítnutí příště nabídne jiné karty a přiblíží tajnou kartu).';
   }
 
+  grid.classList.remove('dev-all-grid');
   grid.innerHTML = '';
   for (const card of cards) {
     const el = document.createElement('button');
@@ -596,6 +623,63 @@ function openBlessingModal(milestoneWave = null) {
   modal.classList.remove('hidden');
 }
 
+function openDevAllBlessingsModal() {
+  if (!state) return;
+  devBlessingSandboxMode = true;
+  const modal = document.getElementById('blessing-modal');
+  const grid = document.getElementById('blessing-cards');
+  const sub = document.getElementById('blessing-subtitle');
+  const decBtn = document.getElementById('btn-blessing-decline');
+  if (!modal || !grid) return;
+  if (decBtn) decBtn.textContent = '✓ HOTOVO / ZAVŘÍT [ESC]';
+
+  state.paused = true;
+  if (typeof clearAllInputs === 'function') clearAllInputs();
+  syncBattleMusicState();
+
+  sub.textContent = '🛠️ DEV SANDBOX: Kliknutím libovolné požehnání zapneš nebo vypneš!';
+  grid.classList.add('dev-all-grid');
+  grid.innerHTML = '';
+
+  for (const card of BLESSING_CARDS) {
+    const active = state.blessings.includes(card.id);
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = `blessing-card theme-${card.theme} ${active ? 'dev-card-active' : ''}`;
+    const iconHtml = card.img
+      ? `<img src="${card.img}" alt="${card.name}" class="blessing-icon-img" />`
+      : card.icon;
+    el.innerHTML = `
+      <div class="blessing-tag">${card.tag}</div>
+      <div class="blessing-icon">${iconHtml}</div>
+      <div class="blessing-name">${card.name}</div>
+      <div class="blessing-desc">${card.desc}</div>
+      <div class="blessing-pick-cta">${active ? '✓ AKTIVNÍ (VYPNOUT)' : 'ZAPNOUT KARTU'}</div>
+    `;
+    el.onclick = () => {
+      const idx = state.blessings.indexOf(card.id);
+      if (idx >= 0) {
+        state.blessings.splice(idx, 1);
+      } else {
+        state.blessings.push(card.id);
+      }
+      recalcStats();
+      state.player.hp = state.player.maxHp;
+      playSfx('levelup');
+      updateHud();
+      openDevAllBlessingsModal();
+    };
+    grid.appendChild(el);
+  }
+
+  const declineInfo = document.getElementById('blessing-decline-info');
+  if (declineInfo) {
+    declineInfo.textContent = `Aktivní požehnání: ${state.blessings.length} / ${BLESSING_CARDS.length}`;
+  }
+
+  modal.classList.remove('hidden');
+}
+
 function chooseBlessing(cardId) {
   if (!state) return;
   if (!state.blessings.includes(cardId)) {
@@ -612,12 +696,17 @@ function chooseBlessing(cardId) {
 
 function declineBlessing() {
   if (!state) return;
+  if (devBlessingSandboxMode) {
+    closeBlessingModal();
+    return;
+  }
   state.declinedBlessings = (state.declinedBlessings || 0) + 1;
   addFloatingText(state.player.x, state.player.y - 40, `Požehnání odmítnuto (${state.declinedBlessings})`, '#94a3b8');
   closeBlessingModal();
 }
 
 function closeBlessingModal() {
+  devBlessingSandboxMode = false;
   const modal = document.getElementById('blessing-modal');
   if (modal) modal.classList.add('hidden');
   if (state) {

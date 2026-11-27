@@ -115,6 +115,16 @@ function updateHud() {
     minimapWrap.classList.toggle('hidden', !state.ownedTraps.includes('minimap'));
   }
 
+  const promptEl = document.getElementById('context-prompt');
+  if (promptEl) {
+    if (state.repairPrompt) {
+      promptEl.classList.remove('hidden');
+      promptEl.textContent = state.repairPrompt;
+    } else {
+      promptEl.classList.add('hidden');
+    }
+  }
+
   const bossWrap = document.getElementById('boss-hp-wrap');
   const bossFill = document.getElementById('boss-hp-fill');
   if (bossWrap && bossFill) {
@@ -1056,6 +1066,45 @@ if (devBlessingBtn) {
   });
 }
 
+const devAllBlessingsBtn = document.getElementById('dev-all-blessings');
+if (devAllBlessingsBtn) {
+  devAllBlessingsBtn.addEventListener('click', () => {
+    if (!state) return;
+    if (!state.running) {
+      state.running = true;
+      document.getElementById('title-screen').classList.add('hidden');
+    }
+    if (typeof openDevAllBlessingsModal === 'function') openDevAllBlessingsModal();
+  });
+}
+
+const devLordBtn = document.getElementById('dev-lord');
+if (devLordBtn) {
+  devLordBtn.addEventListener('click', () => {
+    if (!state) return;
+    if (!state.running) {
+      state.running = true;
+      document.getElementById('title-screen').classList.add('hidden');
+    }
+    ['royal_halberd'].forEach(id => { if (!state.ownedMelee.includes(id)) state.ownedMelee.push(id); });
+    ['dragon_cannon'].forEach(id => { if (!state.ownedRanged.includes(id)) state.ownedRanged.push(id); });
+    ['armor_4'].forEach(id => { if (!state.ownedArmor.includes(id)) state.ownedArmor.push(id); });
+    state.equippedMelee = 'royal_halberd';
+    state.equippedRanged = 'dragon_cannon';
+    state.equippedArmor = 'armor_4';
+    state.declinedBlessings = Math.max(2, state.declinedBlessings || 0);
+    if (!state.blessings.includes('blessing_lord')) state.blessings.push('blessing_lord');
+    recalcStats();
+    state.player.hp = state.player.maxHp;
+    state.player.ultReady = true;
+    playSfx('levelup');
+    addFloatingText(state.player.x, state.player.y - 42, '👑 BLESSING OF THE LORD AKTIVOVÁN!', '#f97316');
+    spawnParticles(state.player.x, state.player.y, '#f97316', 28);
+    updateHud();
+    if (!document.getElementById('shop-modal').classList.contains('hidden')) renderShopModal();
+  });
+}
+
 const devMoldyBtn = document.getElementById('dev-moldy');
 if (devMoldyBtn) {
   devMoldyBtn.addEventListener('click', () => {
@@ -1132,13 +1181,23 @@ document.getElementById('dev-spawn-squad').addEventListener('click', () => {
 });
 
 let lastTime = performance.now();
+let minimapSkip = 0;
+let pausedDrawn = false;
 function loop(now) {
-  const dt = Math.min(0.05, (now - lastTime) / 1000) * devConfig.speedMult;
+  const rawDt = Math.min(0.05, (now - lastTime) / 1000);
   lastTime = now;
 
-  updateGame(dt);
-  drawGame();
-  drawMinimap();
+  if (state && state.running && !state.paused) {
+    pausedDrawn = false;
+    const dt = rawDt * devConfig.speedMult;
+    updateGame(dt);
+    drawGame();
+    minimapSkip = (minimapSkip + 1) % 4;
+    if (minimapSkip === 0) drawMinimap();
+  } else if (!pausedDrawn) {
+    pausedDrawn = true;
+    drawGame();
+  }
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);

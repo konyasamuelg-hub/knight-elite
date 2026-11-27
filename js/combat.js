@@ -453,10 +453,8 @@ function updateGame(dt) {
     }
   }
 
-  const promptEl = document.getElementById('context-prompt');
   if (nearestDamagedGate) {
-    promptEl.classList.remove('hidden');
-    promptEl.textContent = `Drž [F] pro opravu: ${nearestDamagedGate.name} (${Math.ceil(nearestDamagedGate.hp)}/${nearestDamagedGate.maxHp} HP)`;
+    state.repairPrompt = `Drž [F] pro opravu: ${nearestDamagedGate.name} (${Math.ceil(nearestDamagedGate.hp)}/${nearestDamagedGate.maxHp} HP)`;
     if (keys['f']) {
       const wasBroken = nearestDamagedGate.hp <= 0;
       const repairRate = 115 * (1 + state.skills.engineer * 0.30);
@@ -472,7 +470,7 @@ function updateGame(dt) {
       }
     }
   } else {
-    promptEl.classList.add('hidden');
+    state.repairPrompt = '';
   }
 
   // Rotate saw traps & damage enemies near gates
@@ -578,7 +576,12 @@ function updateGame(dt) {
     triggerEndModal(false);
   }
 
-  updateHud();
+  // Throttle per-frame HUD DOM updates to ~12 Hz to prevent layout stuttering
+  state._hudTimer = (state._hudTimer || 0) - dt;
+  if (state._hudTimer <= 0) {
+    state._hudTimer = 0.08;
+    updateHud();
+  }
 }
 
 function updateTroops(dt) {

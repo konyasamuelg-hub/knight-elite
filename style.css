@@ -626,8 +626,7 @@ body {
 .overlay-screen {
   position: absolute;
   inset: 0;
-  background: rgba(10, 8, 6, 0.82);
-  backdrop-filter: blur(3px);
+  background: rgba(10, 8, 6, 0.88);
   display: flex;
   justify-content: center;
   align-items: center;
@@ -1236,6 +1235,8 @@ body {
 .blessing-window {
   width: 920px;
   max-width: 94%;
+  max-height: 88vh;
+  overflow-y: auto;
   background: linear-gradient(180deg, #1d1713 0%, #120e0b 100%);
   border: 3px solid #d4a038;
   border-radius: 12px;
@@ -1349,6 +1350,21 @@ body {
 .blessing-card.theme-blood   { border-color: #ef4444; background: linear-gradient(180deg, #381214 0%, #1e0a0b 100%); }
 .blessing-card.theme-madness { border-color: #c084fc; background: linear-gradient(180deg, #2e1542 0%, #190b24 100%); }
 .blessing-card.theme-lord    { border-color: #f97316; background: linear-gradient(180deg, #431d0b 0%, #240d04 100%); box-shadow: 0 0 24px rgba(249, 115, 22, 0.45); }
+
+.blessing-cards-grid.dev-all-grid {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.blessing-card.dev-card-active {
+  box-shadow: 0 0 18px rgba(74, 222, 128, 0.65);
+  border-color: #4ade80 !important;
+}
+
+.blessing-card.dev-card-active .blessing-pick-cta {
+  background: linear-gradient(180deg, #16a34a 0%, #14532d 100%);
+  border-color: #4ade80;
+}
 
 .blessing-footer {
   display: flex;

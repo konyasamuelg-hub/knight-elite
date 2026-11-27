@@ -9,18 +9,20 @@ function getGateSawPosition(g) {
 }
 
 function drawGame() {
-  ctx.clearRect(0, 0, VIEW_W, VIEW_H);
-  updateCamera();
+  const camX = Math.round(camera.x);
+  const camY = Math.round(camera.y);
 
   ctx.save();
-  ctx.translate(-camera.x, -camera.y);
+  ctx.translate(-camX, -camY);
 
-  // 1. Draw Custom Map / Floor Background Image across the huge 1920x1200 world
-  if (mapBgLoaded) {
+  // 1. Blit only the visible 1280x780 slice from pre-scaled 1920x1200 map cache
+  if (mapCacheCanvas) {
+    ctx.drawImage(mapCacheCanvas, camX, camY, VIEW_W, VIEW_H, camX, camY, VIEW_W, VIEW_H);
+  } else if (mapBgLoaded) {
     ctx.drawImage(mapBgImage, 0, 0, W, H);
   } else {
     ctx.fillStyle = '#24301c';
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillRect(camX, camY, VIEW_W, VIEW_H);
     ctx.fillStyle = '#3c3834';
     ctx.fillRect(CASTLE.x, CASTLE.y, CASTLE.w, CASTLE.h);
   }
@@ -160,12 +162,13 @@ function drawGame() {
       const alpha = Math.max(0, Math.min(1, z.life / z.maxLife));
       ctx.save();
       if (z.type === 'poison_cloud') {
-        const grad = ctx.createRadialGradient(z.x, z.y, 4, z.x, z.y, z.r);
-        grad.addColorStop(0, `rgba(132, 204, 22, ${0.42 * alpha})`);
-        grad.addColorStop(1, `rgba(77, 124, 15, 0)`);
-        ctx.fillStyle = grad;
+        ctx.fillStyle = `rgba(101, 163, 13, ${0.22 * alpha})`;
         ctx.beginPath();
         ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = `rgba(132, 204, 22, ${0.28 * alpha})`;
+        ctx.beginPath();
+        ctx.arc(z.x, z.y, z.r * 0.58, 0, Math.PI * 2);
         ctx.fill();
       } else if (z.type === 'smoke_bomb') {
         const grad = ctx.createRadialGradient(z.x, z.y, 18, z.x, z.y, z.r);
@@ -515,18 +518,24 @@ function drawGame() {
         ctx.stroke();
       }
 
-      let icons = '';
-      if (st.blind) icons += '❓';
-      if (st.silence) icons += '🔇';
-      if (st.poison) icons += '☣️';
-      if (st.bleed) icons += '🩸';
-      if (st.burn) icons += '🔥';
-      if (st.slow) icons += '❄️';
-      if (st.statDebuff) icons += '⬇️';
-      if (icons) {
-        ctx.font = '11px "Segoe UI", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(icons, e.x, e.y - e.r - 18);
+      // Lightweight colored status dots (avoids slow Canvas 2D emoji rasterization)
+      const dots = [];
+      if (st.blind) dots.push('#e2e8f0');
+      if (st.silence) dots.push('#a855f7');
+      if (st.poison) dots.push('#84cc16');
+      if (st.bleed) dots.push('#dc2626');
+      if (st.burn) dots.push('#fb923c');
+      if (st.slow) dots.push('#38bdf8');
+      if (st.statDebuff) dots.push('#f43f5e');
+      if (dots.length > 0) {
+        const startX = e.x - ((dots.length - 1) * 7) / 2;
+        const dotY = e.y - e.r - 20;
+        for (let di = 0; di < dots.length; di++) {
+          ctx.fillStyle = dots[di];
+          ctx.beginPath();
+          ctx.arc(startX + di * 7, dotY, 2.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
     }
 

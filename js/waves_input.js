@@ -256,6 +256,13 @@ window.addEventListener('keydown', (e) => {
     usePlayerDash();
   } else if (e.code === 'Space' || e.key === 'Escape') {
     e.preventDefault();
+    const bModal = document.getElementById('blessing-modal');
+    if (bModal && !bModal.classList.contains('hidden')) {
+      if (typeof devBlessingSandboxMode !== 'undefined' && devBlessingSandboxMode) {
+        closeBlessingModal();
+      }
+      return;
+    }
     toggleShopModal();
   }
 });

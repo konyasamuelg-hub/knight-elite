@@ -1,5 +1,5 @@
 const canvas = document.getElementById('game-canvas');
-const ctx = canvas.getContext('2d');
+const ctx = canvas.getContext('2d', { alpha: false });
 const VIEW_W = canvas.width;   // 1280 (Viewport width)
 const VIEW_H = canvas.height;  // 780  (Viewport height)
 const W = 1920;                // Expanded World Map Width (2x larger!)
@@ -18,11 +18,19 @@ function updateCamera() {
   camera.y += (targetY - camera.y) * 0.18;
 }
 
-// Map / Floor Background Image
+// Map / Floor Background Image + Offscreen 1920x1200 Cache (avoids scaling every frame)
 const mapBgImage = new Image();
 let mapBgLoaded = false;
+let mapCacheCanvas = null;
 mapBgImage.onload = () => {
   mapBgLoaded = true;
+  const off = document.createElement('canvas');
+  off.width = W;
+  off.height = H;
+  const octx = off.getContext('2d', { alpha: false });
+  octx.drawImage(mapBgImage, 0, 0, W, H);
+  mapCacheCanvas = off;
+  if (typeof pausedDrawn !== 'undefined') pausedDrawn = false;
 };
 mapBgImage.src = 'map.jpg';
 

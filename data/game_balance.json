@@ -1,0 +1,78 @@
+{
+  "world": {
+    "width": 1920,
+    "height": 1200,
+    "viewportWidth": 1280,
+    "viewportHeight": 780,
+    "maxWaves": 50,
+    "blessingMilestoneWaves": [10, 25, 40],
+    "moldyArmorWave": 20
+  },
+  "castle": {
+    "x": 336,
+    "y": 236,
+    "w": 1088,
+    "h": 736,
+    "wallThick": 72,
+    "gates": [
+      { "id": 0, "name": "Severní brána", "side": "top", "x": 890, "y": 236, "w": 252, "h": 52, "postX": 890, "postY": 324 },
+      { "id": 1, "name": "Jižní brána", "side": "bottom", "x": 908, "y": 972, "w": 216, "h": 52, "postX": 908, "postY": 884 },
+      { "id": 2, "name": "Západní brána", "side": "left", "x": 336, "y": 608, "w": 52, "h": 144, "postX": 424, "postY": 608 },
+      { "id": 3, "name": "Východní brána", "side": "right", "x": 1424, "y": 608, "w": 52, "h": 144, "postX": 1336, "postY": 608 }
+    ]
+  },
+  "meleeWeapons": [
+    { "id": "rusty_sword", "name": "Rezavý meč", "cost": 0, "dmg": 22, "range": 52, "cd": 0.45, "arc": 1.35 },
+    { "id": "steel_broad", "name": "Ocelový široký meč", "cost": 180, "dmg": 38, "range": 58, "cd": 0.34, "arc": 1.45 },
+    { "id": "daggers", "name": "Stínové dýky", "cost": 240, "dmg": 28, "range": 64, "cd": 0.21, "arc": 1.50, "critChance": 0.15, "moveSpeedBonus": 0.20, "isDaggers": true },
+    { "id": "frost_blade", "name": "Ledová čepel", "cost": 420, "dmg": 54, "range": 60, "cd": 0.34, "arc": 1.55, "isFrost": true },
+    { "id": "battle_axe", "name": "Trpasličí válečná sekera", "cost": 480, "dmg": 64, "range": 62, "cd": 0.40, "arc": 1.75 },
+    { "id": "blood_knife", "name": "Blood Thirst Knife", "cost": 680, "dmg": 76, "range": 66, "cd": 0.27, "arc": 1.55, "isBlood": true, "lifesteal": 0.12 },
+    { "id": "paladin_hammer", "name": "Paladinské kladivo", "cost": 1010, "dmg": 105, "range": 64, "cd": 0.42, "arc": 1.85, "knockback": 18, "isPaladin": true },
+    { "id": "staff_madness", "name": "Staff of Madness", "cost": 1250, "dmg": 98, "range": 74, "cd": 0.34, "arc": 1.95, "isMadness": true },
+    { "id": "orcbane", "name": "ORCBANE (Zhouba skřetů)", "cost": 2170, "dmg": 195, "range": 74, "cd": 0.28, "arc": 2.1, "knockback": 22 },
+    { "id": "royal_halberd", "name": "Královská halapartna", "cost": 3920, "dmg": 310, "range": 86, "cd": 0.25, "arc": 2.3, "knockback": 26, "isTopTier": true }
+  ],
+  "rangedWeapons": [
+    { "id": "light_xbow", "name": "Lehká kuše", "cost": 0, "dmg": 18, "cd": 0.52, "speed": 540, "shots": 1, "pierce": 1, "isStarterRanged": true },
+    { "id": "hunting_bow", "name": "Lovecký luk", "cost": 190, "dmg": 32, "cd": 0.36, "speed": 640, "shots": 1, "pierce": 1, "isBow": true },
+    { "id": "heavy_arbalest", "name": "Těžká arbalesta", "cost": 225, "dmg": 38, "cd": 0.46, "speed": 640, "shots": 1, "pierce": 2, "isCrossbow": true },
+    { "id": "frost_bow", "name": "Ledový luk", "cost": 520, "dmg": 48, "cd": 0.33, "speed": 670, "shots": 1, "pierce": 2, "isBow": true, "isFrost": true },
+    { "id": "repeater_xbow", "name": "Opakovací kuše", "cost": 590, "dmg": 34, "cd": 0.19, "speed": 620, "shots": 1, "pierce": 2, "isCrossbow": true },
+    { "id": "multi_ballista", "name": "Trojitá kuše (rozptyl)", "cost": 1290, "dmg": 52, "cd": 0.34, "speed": 650, "shots": 3, "pierce": 2, "isCrossbow": true },
+    { "id": "dragon_cannon", "name": "Dračí ruční dělo", "cost": 2730, "dmg": 165, "cd": 0.44, "speed": 580, "shots": 1, "pierce": 1, "splash": 68, "isTopTier": true }
+  ],
+  "armors": [
+    { "id": "armor_leather", "name": "Základní kožená zbroj", "cost": 0, "hpBonus": 40, "defBonus": 0.08, "weight": "light", "isStarterLeather": true },
+    { "id": "armor_2", "name": "Kroužková zbroj", "cost": 450, "hpBonus": 130, "defBonus": 0.24, "weight": "light" },
+    { "id": "shield_battle", "name": "Bitevní štít (Doplněk)", "cost": 560, "hpBonus": 120, "defBonus": 0.20, "isShield": true },
+    { "id": "armor_thorns", "name": "Trnový armor", "cost": 690, "hpBonus": 180, "defBonus": 0.34, "weight": "heavy", "isThorns": true },
+    { "id": "armor_blood_coat", "name": "Blood Coat", "cost": 820, "hpBonus": 160, "defBonus": 0.22, "weight": "light", "isBlood": true },
+    { "id": "armor_paladin", "name": "Paladin Set", "cost": 1050, "hpBonus": 280, "defBonus": 0.42, "weight": "heavy", "isPaladin": true },
+    { "id": "armor_4", "name": "Královská zbroj Elite", "cost": 2240, "hpBonus": 450, "defBonus": 0.58, "weight": "heavy", "isTopTier": true }
+  ],
+  "enemies": {
+    "goblin": { "sprite": "enemy_basic_orc.png", "drawSize": 65, "hp": 42, "dmg": 9, "speed": 96, "r": 17, "gold": 8, "xp": 10 },
+    "orc": { "sprite": "enemy_basic_orc.png", "drawSize": 79, "hp": 95, "dmg": 16, "speed": 74, "r": 20, "gold": 14, "xp": 18 },
+    "crossbow_orc": { "sprite": "enemy_crossbowman.png", "drawSize": 77, "hp": 75, "dmg": 14, "speed": 68, "r": 19, "gold": 16, "xp": 20, "ranged": true, "range": 195 },
+    "berserker": { "sprite": "enemy_berserker.png", "drawSize": 110, "hp": 210, "dmg": 32, "speed": 88, "r": 24, "gold": 26, "xp": 32 },
+    "rogue": { "sprite": "enemy_orc_rogue.png", "drawSize": 77, "hp": 52, "dmg": 36, "speed": 132, "r": 17, "gold": 18, "xp": 24, "canClimbWalls": true },
+    "ogre": { "sprite": "enemy_armored_orc.png", "drawSize": 106, "hp": 580, "dmg": 58, "speed": 52, "r": 29, "gold": 60, "xp": 75 },
+    "warlord_boss": { "sprite": "enemy_orc_boss.png", "drawSize": 151, "hp": 1650, "dmg": 95, "speed": 48, "r": 36, "gold": 220, "xp": 260, "isBoss": true, "slamRadius": 165, "slamCd": 2.0 }
+  },
+  "blessings": [
+    "smelly_feet",
+    "frost_touch",
+    "archer_card",
+    "warrior_mastery",
+    "blood_pact",
+    "blood_frenzy",
+    "madness_power",
+    "madness_haste",
+    "madness_greed",
+    "blessing_lord",
+    "battle_vigor",
+    "keen_edge",
+    "swift_wind"
+  ]
+}

@@ -125,6 +125,11 @@ function drawGame() {
           ctx.stroke();
         }
       }
+      if (g.runicTimer > 0) {
+        ctx.strokeStyle = 'rgba(192, 132, 252, 0.88)';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(rx - 3, ry - 3, g.w + 6, g.h + 6);
+      }
     } else {
       // Broken gate rubble
       ctx.fillStyle = 'rgba(60, 40, 25, 0.55)';
@@ -181,6 +186,26 @@ function drawGame() {
         ctx.fill();
         ctx.strokeStyle = `rgba(203, 213, 225, ${0.45 * alpha})`;
         ctx.lineWidth = 2;
+        ctx.stroke();
+      } else if (z.type === 'thorny_roots') {
+        ctx.fillStyle = `rgba(22, 101, 52, ${0.28 * alpha})`;
+        ctx.beginPath();
+        ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = `rgba(74, 222, 128, ${0.75 * alpha})`;
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([6, 4]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      } else if (z.type === 'arcane_burst') {
+        const prog = 1 - alpha;
+        const curR = 16 + prog * (z.r - 16);
+        ctx.fillStyle = `rgba(168, 85, 247, ${0.26 * alpha})`;
+        ctx.beginPath();
+        ctx.arc(z.x, z.y, curR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = `rgba(216, 180, 254, ${0.9 * alpha})`;
+        ctx.lineWidth = 3.5;
         ctx.stroke();
       } else if (z.type === 'arrow_slow') {
         ctx.fillStyle = `rgba(56, 189, 248, ${0.18 * alpha})`;
@@ -527,6 +552,7 @@ function drawGame() {
       if (st.burn) dots.push('#fb923c');
       if (st.slow) dots.push('#38bdf8');
       if (st.statDebuff) dots.push('#f43f5e');
+      if (st.stun) dots.push('#facc15');
       if (dots.length > 0) {
         const startX = e.x - ((dots.length - 1) * 7) / 2;
         const dotY = e.y - e.r - 20;
@@ -827,14 +853,23 @@ function drawHeroCape(ctx, p, col, walkBob) {
 }
 
 function drawHeroShield(ctx, p, activeCombos, walkBob) {
-  if (!state.ownedArmor.includes('shield_battle')) return;
-  // Don't draw shield when dual-wielding shadow daggers
-  if (state.activeSlot === 'melee' && state.equippedMelee === 'daggers') return;
+  const shieldOk = typeof isShieldActiveInLoadout === 'function'
+    ? isShieldActiveInLoadout()
+    : state.ownedArmor.includes('shield_battle');
+  if (!shieldOk) return;
 
   ctx.save();
-  const shieldAngle = p.angle - 0.92;
+  const shieldAngle = p.isBlocking ? p.angle : (p.angle - 0.92);
   ctx.rotate(shieldAngle);
-  ctx.translate(18, walkBob * 0.4);
+  ctx.translate(p.isBlocking ? 23 : 18, walkBob * 0.4);
+
+  if (p.isBlocking) {
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.85)';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, 18, -1.0, 1.0);
+    ctx.stroke();
+  }
 
   // Kite shield silhouette
   ctx.fillStyle = activeCombos.thornsTank ? '#334155' : '#991b1b';

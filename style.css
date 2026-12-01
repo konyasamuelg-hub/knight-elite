@@ -1402,3 +1402,254 @@ body {
   background: linear-gradient(180deg, #6b2121 0%, #451313 100%);
   border-color: #f87171;
 }
+
+/* Dynamic Hero Title Tag & Mini Mana/Stamina Bars */
+.kill-box {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.hero-title-tag {
+  font-size: 10px;
+  font-weight: 800;
+  color: #facc15;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+.mini-res-track {
+  width: 100%;
+  height: 5px;
+  background: rgba(0, 0, 0, 0.72);
+  border: 1px solid #3f3830;
+  border-radius: 3px;
+  margin-top: 3px;
+  overflow: hidden;
+}
+
+.mini-res-fill {
+  height: 100%;
+  transition: width 0.08s linear;
+}
+
+.stamina-fill {
+  background: linear-gradient(90deg, #d97706 0%, #fbbf24 100%);
+}
+
+.mana-fill {
+  background: linear-gradient(90deg, #7c3aed 0%, #c084fc 100%);
+}
+
+/* Branching 4-Column Visual Skill Tree */
+.skill-tree-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  background: rgba(0, 0, 0, 0.38);
+  border: 1px solid #4d3d2e;
+  border-radius: 6px;
+  padding: 7px 12px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.st-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  color: #e2d5c1;
+  flex-wrap: wrap;
+}
+
+.st-title-pill strong { color: #fde047; }
+.st-loadout-pill strong { color: #93c5fd; }
+.st-pts-pill strong { color: #38bdf8; }
+
+.respec-btn {
+  background: linear-gradient(180deg, #4b2323 0%, #2c1212 100%);
+  border: 1px solid #ef4444;
+  color: #fecaca;
+  border-radius: 4px;
+  padding: 5px 11px;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.respec-btn:hover:not(:disabled) {
+  filter: brightness(1.18);
+}
+
+.respec-btn:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+
+.skill-tree-board {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.st-branch-headers {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.st-branch-head {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  padding: 5px 6px;
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.45);
+  border-bottom: 3px solid #64748b;
+}
+
+.st-branch-combat  { border-color: #f97316; color: #fdba74; }
+.st-branch-agility { border-color: #22c55e; color: #86efac; }
+.st-branch-magic   { border-color: #a855f7; color: #d8b4fe; }
+.st-branch-build   { border-color: #eab308; color: #fde047; }
+
+.st-phase-divider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: #a89680;
+}
+
+.st-phase-divider::before,
+.st-phase-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #423427;
+}
+
+.st-row-4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.st-row-hybrids {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  padding: 0 9%;
+}
+
+.st-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+
+.st-node {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: #211b16;
+  border: 1.5px solid #4d3d2e;
+  border-radius: 6px;
+  padding: 6px 7px;
+  color: #f1e6d6;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.1s, border-color 0.12s, background 0.12s;
+  min-height: 76px;
+}
+
+.st-node:hover:not(:disabled) {
+  transform: translateY(-2px);
+  background: #2d241c;
+}
+
+.st-node.branch-combat  { border-color: rgba(249, 115, 22, 0.55); }
+.st-node.branch-agility { border-color: rgba(34, 197, 94, 0.55); }
+.st-node.branch-magic   { border-color: rgba(168, 85, 247, 0.55); }
+.st-node.branch-build   { border-color: rgba(234, 179, 8, 0.55); }
+.st-node.branch-hybrid  { border-color: rgba(56, 189, 248, 0.6); background: #17202b; }
+
+.st-node.invested {
+  background: rgba(52, 42, 22, 0.65);
+  box-shadow: inset 0 0 10px rgba(250, 204, 21, 0.14);
+}
+
+.st-node.maxed {
+  border-color: #4ade80 !important;
+  background: rgba(22, 62, 34, 0.55);
+}
+
+.st-node.locked {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.st-node.exclusive-locked {
+  opacity: 0.30;
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
+.st-node-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 3px;
+}
+
+.st-node-name {
+  font-size: 11px;
+  font-weight: 800;
+  color: #fde68a;
+  line-height: 1.15;
+}
+
+.st-node-rank {
+  font-size: 10px;
+  font-weight: 900;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #38bdf8;
+  white-space: nowrap;
+}
+
+.st-node.maxed .st-node-rank {
+  background: #15803d;
+  color: #fff;
+}
+
+.st-node-desc {
+  font-size: 10px;
+  color: #bfb09a;
+  line-height: 1.25;
+}
+
+.st-node-status {
+  margin-top: 4px;
+  font-size: 9px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: #94a3b8;
+}
+
+.st-node.available .st-node-status {
+  color: #4ade80;
+}
+
+.st-node.exclusive-locked .st-node-status {
+  color: #f87171;
+}

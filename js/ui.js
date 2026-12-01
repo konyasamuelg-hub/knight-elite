@@ -33,6 +33,23 @@ function updateHud() {
   const xpOrb = document.getElementById('hud-xp-orb-fill');
   if (xpOrb) xpOrb.style.height = `${xpPct}%`;
 
+  const stBar = document.getElementById('hud-stamina-bar');
+  if (stBar) stBar.style.width = `${Math.max(0, Math.min(100, ((p.stamina || 0) / (p.maxStamina || 100)) * 100))}%`;
+  const mnBar = document.getElementById('hud-mana-bar');
+  if (mnBar) mnBar.style.width = `${Math.max(0, Math.min(100, ((p.mana || 0) / (p.maxMana || 100)) * 100))}%`;
+
+  const titleEl = document.getElementById('hud-hero-title');
+  if (titleEl && typeof getDynamicHeroTitle === 'function') {
+    const tName = getDynamicHeroTitle();
+    if (titleEl.textContent !== tName) titleEl.textContent = tName;
+  }
+
+  const rmbLabel = document.getElementById('hud-rmb-label');
+  if (rmbLabel && typeof getActiveRmbInfo === 'function') {
+    const rInfo = getActiveRmbInfo();
+    if (rmbLabel.textContent !== rInfo.name) rmbLabel.textContent = rInfo.name;
+  }
+
   const remaining = state.enemiesToSpawn.length + state.enemies.length;
   document.getElementById('hud-wave-title').textContent = `VLNA ${state.wave} / ${state.maxWaves}`;
   document.getElementById('hud-wave-sub').textContent = state.waveActive
@@ -277,36 +294,23 @@ function renderShopModal() {
   potItem.appendChild(potBtn);
   armorContainer.appendChild(potItem);
 
-  // Movement spell upgrade purchase row (upgradable with Gold or in Skill Tree)
-  const dashLvl = state.skills.dash_mastery || 0;
-  const dashMaxed = dashLvl >= 5;
-  const dashCost = getNextDashUpgradeCost();
+  // Movement spell info row (upgraded via Skill Tree -> Agilita)
+  const agilLvl = typeof getSkillRank === 'function' ? getSkillRank('agility_base') : 0;
   const dashItem = document.createElement('div');
-  dashItem.className = `shop-item ${dashMaxed ? 'owned' : ''}`;
+  dashItem.className = `shop-item ${agilLvl >= 5 ? 'owned' : ''}`;
   dashItem.innerHTML = `
     <div class="item-info">
-      <div class="item-title">✨ Pohybový spell [SHIFT] (Úroveň ${dashLvl} / 5)</div>
-      <div class="item-desc">Aktuální cooldown: <strong>${getDashMaxCooldown()} s</strong> | Zkracuje cooldown schopnosti na [SHIFT] (Dash / Roll / Power Dash / Kaluž krve) a prodlužuje dosah.</div>
+      <div class="item-title">✨ Pohybový spell [SHIFT] (Agilita ${agilLvl} / 5)</div>
+      <div class="item-desc">Aktuální cooldown: <strong>${getDashMaxCooldown()} s</strong> | Vylepšuješ ve <strong>Stromu dovedností → AGILITA</strong> (zkracuje CD, přidává i-frames i Power Dash).</div>
     </div>
   `;
   const dashBtn = document.createElement('button');
-  dashBtn.className = 'small-buy-btn';
-  if (dashMaxed) {
-    dashBtn.textContent = '✓ MAX ÚROVEŇ';
-    dashBtn.disabled = true;
-  } else {
-    dashBtn.textContent = `Vylepšit (${dashCost} 🪙)`;
-    dashBtn.disabled = state.gold < dashCost;
-    dashBtn.onclick = () => {
-      if (state.gold >= dashCost && (state.skills.dash_mastery || 0) < 5) {
-        state.gold -= dashCost;
-        state.skills.dash_mastery = (state.skills.dash_mastery || 0) + 1;
-        playSfx('levelup');
-        updateHud();
-        renderShopModal();
-      }
-    };
-  }
+  dashBtn.className = 'small-buy-btn equip-btn';
+  dashBtn.textContent = '⭐ Otevřít Strom';
+  dashBtn.onclick = () => {
+    const skillTab = document.querySelector('.shop-tab[data-tab="tab-skills"]');
+    if (skillTab) skillTab.click();
+  };
   dashItem.appendChild(dashBtn);
   armorContainer.appendChild(dashItem);
 
@@ -423,10 +427,20 @@ function renderShopModal() {
   repItem.appendChild(repBtn);
   barContainer.appendChild(repItem);
 
+  const fortUnlocks = typeof getFortUnlockState === 'function' ? getFortUnlockState() : { stoneGates: true, steelGates: true, runicGates: true, spikes2: true, spikes3: true, saws: true, runicMines: true, banners: true, knightTroop: true, wizardTroop: true, shieldbearerTroop: true };
+  const fortDiscount = typeof getSkillTreeMultipliers === 'function' ? getSkillTreeMultipliers().fortDiscount : 1;
+
   for (const b of BARRICADE_TIERS) {
     if (b.level === 1) continue;
     const owned = state.barricadeTier >= b.level;
-    const canBuy = state.barricadeTier === b.level - 1;
+    const canBuyTier = state.barricadeTier === b.level - 1;
+    let treeUnlocked = true;
+    let lockReason = '';
+    if (b.level === 3 && !fortUnlocks.stoneGates) { treeUnlocked = false; lockReason = '🔒 Vyžaduje BUILD 5/5'; }
+    if (b.level === 4 && !fortUnlocks.steelGates) { treeUnlocked = false; lockReason = '🔒 Vyžaduje Architekt / Štít. hradba'; }
+    if (b.level === 5 && !fortUnlocks.runicGates) { treeUnlocked = false; lockReason = '🔒 Vyžaduje Královskou citadelu'; }
+    const cost = Math.round(b.cost * fortDiscount);
+
     const item = document.createElement('div');
     item.className = `shop-item ${owned ? 'owned' : ''}`;
     item.innerHTML = `
@@ -440,12 +454,15 @@ function renderShopModal() {
     if (owned) {
       btn.textContent = '✓ POSTAVENO';
       btn.disabled = true;
+    } else if (!treeUnlocked) {
+      btn.textContent = lockReason;
+      btn.disabled = true;
     } else {
-      btn.textContent = canBuy ? `Vylepšit (${b.cost} 🪙)` : `Vyžaduje Úr. ${b.level - 1}`;
-      btn.disabled = !canBuy || state.gold < b.cost;
+      btn.textContent = canBuyTier ? `Vylepšit (${cost} 🪙)` : `Vyžaduje Úr. ${b.level - 1}`;
+      btn.disabled = !canBuyTier || state.gold < cost;
       btn.onclick = () => {
-        if (canBuy && state.gold >= b.cost) {
-          state.gold -= b.cost;
+        if (canBuyTier && state.gold >= cost) {
+          state.gold -= cost;
           state.barricadeTier = b.level;
           recalcStats();
           for (const g of state.gates) g.hp = g.maxHp;
@@ -461,12 +478,19 @@ function renderShopModal() {
     barContainer.appendChild(item);
   }
 
-  // 5. Traps
+  // 5. Traps (Gated by BUILD / Runic Fortification)
   const trapContainer = document.getElementById('list-traps');
   trapContainer.innerHTML = '';
   for (const t of TRAP_UPGRADES) {
     const owned = state.ownedTraps.includes(t.id);
     const reqMet = !t.req || state.ownedTraps.includes(t.req);
+    let treeUnlocked = true;
+    let lockReason = '';
+    if ((t.id === 'spikes_2' || t.id === 'castle_banners') && !fortUnlocks.spikes2) { treeUnlocked = false; lockReason = '🔒 BUILD 5/5'; }
+    if ((t.id === 'spikes_3' || t.id === 'sawmill_1' || t.id === 'sawmill_2') && !fortUnlocks.saws) { treeUnlocked = false; lockReason = '🔒 Architekt'; }
+    if (t.id === 'runic_mines' && !fortUnlocks.runicMines) { treeUnlocked = false; lockReason = '🔒 Runové opevnění'; }
+    const cost = t.id === 'minimap' ? t.cost : Math.round(t.cost * fortDiscount);
+
     const item = document.createElement('div');
     item.className = `shop-item ${owned ? 'owned' : ''}`;
     item.innerHTML = `
@@ -480,12 +504,15 @@ function renderShopModal() {
     if (owned) {
       btn.textContent = '✓ INSTALOVÁNO';
       btn.disabled = true;
+    } else if (!treeUnlocked) {
+      btn.textContent = lockReason;
+      btn.disabled = true;
     } else {
-      btn.textContent = reqMet ? `Koupit (${t.cost} 🪙)` : 'Vyžaduje předchozí';
-      btn.disabled = !reqMet || state.gold < t.cost;
+      btn.textContent = reqMet ? `Koupit (${cost} 🪙)` : 'Vyžaduje předchozí';
+      btn.disabled = !reqMet || state.gold < cost;
       btn.onclick = () => {
-        if (reqMet && state.gold >= t.cost) {
-          state.gold -= t.cost;
+        if (reqMet && state.gold >= cost) {
+          state.gold -= cost;
           state.ownedTraps.push(t.id);
           playSfx('repair');
           updateHud();
@@ -497,8 +524,9 @@ function renderShopModal() {
     trapContainer.appendChild(item);
   }
 
-  // 6. Troops
-  document.getElementById('troop-count-text').textContent = `${state.troops.length} / ${state.maxTroops}`;
+  // 6. Troops (Gated by BUILD: Base 0 -> Soldier/Archer; 5/5 -> Knight; Shieldwall -> Shieldbearer; Architect -> Wizard)
+  const hiredTroops = state.troops.filter(t => !t.isWolf);
+  document.getElementById('troop-count-text').textContent = `${hiredTroops.length} / ${state.maxTroops}`;
   const healTroopsBtn = document.getElementById('btn-heal-troops');
   const troopsNeedHeal = state.troops.some(t => t.hp < t.maxHp);
   healTroopsBtn.disabled = !troopsNeedHeal || state.gold < 55;
@@ -515,9 +543,14 @@ function renderShopModal() {
   const troopContainer = document.getElementById('list-troops');
   troopContainer.innerHTML = '';
   for (const tr of TROOP_TYPES) {
-    const countOfType = state.troops.filter(x => x.type === tr.id).length;
-    const discount = 1 - Math.min(0.35, state.skills.warlord * 0.05);
-    const cost = Math.round(tr.baseCost * discount);
+    const countOfType = hiredTroops.filter(x => x.type === tr.id).length;
+    const cost = Math.round(tr.baseCost * fortDiscount);
+    let treeUnlocked = true;
+    let lockReason = '';
+    if (tr.id === 'knight' && !fortUnlocks.knightTroop) { treeUnlocked = false; lockReason = '🔒 BUILD 5/5'; }
+    if (tr.id === 'shieldbearer' && !fortUnlocks.shieldbearerTroop) { treeUnlocked = false; lockReason = '🔒 Štítová hradba'; }
+    if (tr.id === 'wizard' && !fortUnlocks.wizardTroop) { treeUnlocked = false; lockReason = '🔒 Architekt'; }
+
     const item = document.createElement('div');
     item.className = 'shop-item';
     item.innerHTML = `
@@ -528,14 +561,17 @@ function renderShopModal() {
     `;
     const btn = document.createElement('button');
     btn.className = 'small-buy-btn';
-    if (state.troops.length >= state.maxTroops) {
+    if (!treeUnlocked) {
+      btn.textContent = lockReason;
+      btn.disabled = true;
+    } else if (hiredTroops.length >= state.maxTroops) {
       btn.textContent = 'PLNÁ POSÁDKA';
       btn.disabled = true;
     } else {
       btn.textContent = `Najmout (${cost} 🪙)`;
       btn.disabled = state.gold < cost;
       btn.onclick = () => {
-        if (state.gold >= cost && state.troops.length < state.maxTroops) {
+        if (state.gold >= cost && hiredTroops.length < state.maxTroops) {
           state.gold -= cost;
           hireTroop(tr);
           playSfx('coin');
@@ -548,48 +584,155 @@ function renderShopModal() {
     troopContainer.appendChild(item);
   }
 
-  // 7. RPG Skill Tree
-  const skillContainer = document.getElementById('list-skills');
-  skillContainer.innerHTML = '';
-  for (const sk of SKILLS) {
-    const lvl = state.skills[sk.id] || 0;
-    const maxed = lvl >= sk.max;
-    const item = document.createElement('div');
-    item.className = `shop-item ${maxed ? 'owned' : ''}`;
-    item.innerHTML = `
-      <div class="item-info">
-        <div class="item-title">${sk.name} (Úroveň ${lvl} / ${sk.max})</div>
-        <div class="item-desc">${sk.desc}</div>
-      </div>
-    `;
-    const btn = document.createElement('button');
-    btn.className = 'small-buy-btn';
-    if (maxed) {
-      btn.textContent = '✓ MAXIMUM';
-      btn.disabled = true;
-    } else {
-      btn.textContent = 'Zlepšit (1 ⭐)';
-      btn.disabled = state.skillPoints <= 0;
-      btn.onclick = () => {
-        if (state.skillPoints > 0 && state.skills[sk.id] < sk.max) {
-          state.skillPoints--;
-          state.skills[sk.id]++;
-          recalcStats();
-          playSfx('levelup');
-          updateHud();
-          renderShopModal();
-        }
-      };
-    }
-    item.appendChild(btn);
-    skillContainer.appendChild(item);
+  // 7. Visual Branching RPG Skill Tree (4 Columns x 3 Phases + 3 Hybrid Bridges + Respec)
+  renderSkillTreeUI();
+}
+
+function renderSkillTreeUI() {
+  const board = document.getElementById('skill-tree-board');
+  if (!board || typeof SKILL_TREE_NODES === 'undefined') return;
+
+  const titleEl = document.getElementById('tree-hero-title');
+  const loadoutEl = document.getElementById('tree-loadout-label');
+  const spEl = document.getElementById('tree-sp');
+  const spentEl = document.getElementById('tree-spent');
+  const respecBtn = document.getElementById('btn-skill-respec');
+
+  if (titleEl) titleEl.textContent = getDynamicHeroTitle();
+  if (loadoutEl) loadoutEl.textContent = getLoadoutLabel();
+  if (spEl) spEl.textContent = state.skillPoints;
+  const spent = getTotalSkillPointsSpent();
+  if (spentEl) spentEl.textContent = spent;
+
+  if (respecBtn) {
+    const cost = getRespecCost();
+    respecBtn.textContent = spent > 0 ? `🔄 Respec (${cost} 🪙)` : '🔄 Respec';
+    respecBtn.disabled = spent <= 0 || state.gold < cost;
+    respecBtn.onclick = () => {
+      if (respecSkillTree()) renderShopModal();
+    };
   }
+
+  function makeNodeEl(node) {
+    const rank = getSkillRank(node.id);
+    const maxed = rank >= node.max;
+    const exclLocked = isSkillNodeLockedByExclusive(node);
+    const unlocked = isSkillNodeUnlocked(node);
+    const canBuy = canUpgradeSkillNode(node.id);
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    let cls = `st-node branch-${node.branch}`;
+    if (maxed) cls += ' maxed';
+    else if (rank > 0) cls += ' invested';
+    if (exclLocked) cls += ' exclusive-locked';
+    else if (!unlocked) cls += ' locked';
+    else if (canBuy) cls += ' available';
+    btn.className = cls;
+    btn.disabled = !canBuy;
+
+    let statusTxt = '🔒 Zamčeno';
+    if (maxed) statusTxt = '✓ MAX';
+    else if (exclLocked) statusTxt = '✖ Zvolena druhá cesta';
+    else if (canBuy) statusTxt = '⭐ Klikni (+1 bod)';
+    else if (unlocked) statusTxt = 'Odemčeno (0 ⭐)';
+
+    btn.innerHTML = `
+      <div class="st-node-top">
+        <span class="st-node-name">${node.icon} ${node.name}</span>
+        <span class="st-node-rank">${rank}/${node.max}</span>
+      </div>
+      <div class="st-node-desc">${node.desc}</div>
+      <div class="st-node-status">${statusTxt}</div>
+    `;
+    btn.onclick = () => {
+      if (upgradeSkillNode(node.id)) {
+        renderShopModal();
+      }
+    };
+    return btn;
+  }
+
+  board.innerHTML = '';
+
+  // Branch Headers (BOJ - AGILITA - MAGIE - BUILD)
+  const heads = document.createElement('div');
+  heads.className = 'st-branch-headers';
+  for (const br of SKILL_TREE_BRANCHES) {
+    const h = document.createElement('div');
+    h.className = `st-branch-head st-branch-${br.id}`;
+    h.textContent = `${br.icon} ${br.name}`;
+    heads.appendChild(h);
+  }
+  board.appendChild(heads);
+
+  // Phase 1
+  const d1 = document.createElement('div');
+  d1.className = 'st-phase-divider';
+  d1.textContent = '1. FÁZE — Základní výcvik (0/5)';
+  board.appendChild(d1);
+
+  const row1 = document.createElement('div');
+  row1.className = 'st-row-4';
+  for (const id of ['combat_base', 'agility_base', 'magic_base', 'build_base']) {
+    row1.appendChild(makeNodeEl(getSkillNodeById(id)));
+  }
+  board.appendChild(row1);
+
+  // Hybrid Bridges
+  const dh = document.createElement('div');
+  dh.className = 'st-phase-divider';
+  dh.textContent = 'HYBRIDNÍ MOSTY — Vyžadují 3 body v obou sousedních větvích (0/3)';
+  board.appendChild(dh);
+
+  const rowH = document.createElement('div');
+  rowH.className = 'st-row-hybrids';
+  for (const id of ['hybrid_power_dash', 'hybrid_druid', 'hybrid_runic_fort']) {
+    rowH.appendChild(makeNodeEl(getSkillNodeById(id)));
+  }
+  board.appendChild(rowH);
+
+  // Phase 2 (Exclusive A vs B per column)
+  const d2 = document.createElement('div');
+  d2.className = 'st-phase-divider';
+  d2.textContent = '2. FÁZE — Exkluzivní specializace Volba A / Volba B (0/3)';
+  board.appendChild(d2);
+
+  const row2 = document.createElement('div');
+  row2.className = 'st-row-4';
+  const pairs = [
+    ['combat_fencer', 'combat_crusher'],
+    ['agility_acrobat', 'agility_marksman'],
+    ['magic_archmage', 'magic_runesmith'],
+    ['build_architect', 'build_shieldwall']
+  ];
+  for (const [idA, idB] of pairs) {
+    const pairDiv = document.createElement('div');
+    pairDiv.className = 'st-pair';
+    pairDiv.appendChild(makeNodeEl(getSkillNodeById(idA)));
+    pairDiv.appendChild(makeNodeEl(getSkillNodeById(idB)));
+    row2.appendChild(pairDiv);
+  }
+  board.appendChild(row2);
+
+  // Phase 3 (Ultimate Capstone Perks)
+  const d3 = document.createElement('div');
+  d3.className = 'st-phase-divider';
+  d3.textContent = '3. FÁZE — Finální Ultimate Perk (0/1)';
+  board.appendChild(d3);
+
+  const row3 = document.createElement('div');
+  row3.className = 'st-row-4';
+  for (const id of ['combat_fury', 'agility_shadow_hunter', 'magic_cataclysm', 'build_citadel']) {
+    row3.appendChild(makeNodeEl(getSkillNodeById(id)));
+  }
+  board.appendChild(row3);
 }
 
 function hireTroop(tr) {
   const gateId = state.troops.length % state.gates.length;
   const gate = state.gates[gateId];
-  const hpBonus = 1 + state.skills.warlord * 0.18;
+  const hpBonus = typeof getSkillTreeMultipliers === 'function' ? getSkillTreeMultipliers().troopPowerMult : 1;
   const maxHp = Math.round(tr.hp * hpBonus);
   state.troops.push({
     type: tr.id,
@@ -664,6 +807,10 @@ function loadProgressFromLocal() {
     const data = JSON.parse(raw);
     state = createNewGameState();
     Object.assign(state, data);
+    // Ensure new branching skill tree keys exist when loading an older save
+    if (typeof createEmptySkillTree === 'function') {
+      state.skills = Object.assign(createEmptySkillTree(), state.skills || {});
+    }
     state.gates = createInitialGates();
     recalcStats();
     state.player.hp = state.player.maxHp;
@@ -735,7 +882,7 @@ document.getElementById('btn-start-game').addEventListener('click', () => {
   document.getElementById('title-screen').classList.add('hidden');
   updateHud();
   startPrepMusic();
-  showWaveBanner('KNIGHT ELITE', 'Připrav se nebo klikni na SPUSTIT VLNU 1!');
+  showWaveBanner("KNIGHT'S PATH", 'Připrav se nebo klikni na SPUSTIT VLNU 1!');
 });
 
 document.getElementById('btn-continue-game').addEventListener('click', () => {
@@ -1016,7 +1163,8 @@ document.getElementById('dev-cd').addEventListener('click', () => {
   if (!state) return;
   state.player.dashCd = 0;
   state.player.ultReady = true;
-  state.player.attackCd = 0;
+  state.player.meleeCd = 0;
+  state.player.rangedCd = 0;
   addFloatingText(state.player.x, state.player.y - 30, '⚡ COOLDOWNY RESET!', '#38bdf8');
   updateHud();
 });
@@ -1033,7 +1181,8 @@ document.getElementById('dev-max').addEventListener('click', () => {
   state.equippedArmor = 'armor_4';
   state.barricadeTier = BARRICADE_TIERS[BARRICADE_TIERS.length - 1].level;
   state.ownedTraps = TRAP_UPGRADES.map(t => t.id);
-  for (const sk of SKILLS) state.skills[sk.id] = sk.max;
+  state.devUnlockedAll = true;
+  state.skillPoints += 25;
   recalcStats();
   state.player.hp = state.player.maxHp;
   for (const g of state.gates) g.hp = g.maxHp;

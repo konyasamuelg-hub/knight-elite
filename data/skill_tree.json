@@ -1,0 +1,215 @@
+{
+  "branches": [
+    { "id": "combat",  "name": "BOJ",     "color": "#f97316", "icon": "⚔️" },
+    { "id": "agility", "name": "AGILITA", "color": "#22c55e", "icon": "🏹" },
+    { "id": "magic",   "name": "MAGIE",   "color": "#a855f7", "icon": "🔮" },
+    { "id": "build",   "name": "BUILD",   "color": "#eab308", "icon": "🏰" }
+  ],
+  "nodes": [
+    {
+      "id": "combat_base",
+      "branch": "combat",
+      "phase": 1,
+      "max": 5,
+      "name": "Bojový výcvik",
+      "icon": "⚔️",
+      "desc": "+12 % melee poškození a +10 % síla/efekt ultimátky za úroveň."
+    },
+    {
+      "id": "agility_base",
+      "branch": "agility",
+      "phase": 1,
+      "max": 5,
+      "name": "Výcvik obratnosti",
+      "icon": "💨",
+      "desc": "-1.2 s cooldown spellu [SHIFT] a +5 % rychlost pohybu za úroveň."
+    },
+    {
+      "id": "magic_base",
+      "branch": "magic",
+      "phase": 1,
+      "max": 5,
+      "name": "Výcvik magie",
+      "icon": "✨",
+      "desc": "Odemyká kouzlo na [RMB]. +18 % DMG kouzel, +20 % regenerace many a -8 % CD spellů."
+    },
+    {
+      "id": "build_base",
+      "branch": "build",
+      "phase": 1,
+      "max": 5,
+      "name": "Výcvik stavění",
+      "icon": "🔨",
+      "desc": "+14 % HP bran, +25 % rychlost oprav [F] a +12 % zlata. Na 5/5 odemkne Kamenné brány a Kasárny."
+    },
+    {
+      "id": "hybrid_power_dash",
+      "branch": "hybrid",
+      "between": ["combat", "agility"],
+      "phase": 1.5,
+      "max": 3,
+      "reqAll": { "combat_base": 3, "agility_base": 3 },
+      "name": "Power Dash",
+      "icon": "💥",
+      "desc": "HYBRID (Boj 3 + Agilita 3): [SHIFT] prorazí nepřátele za 25/40/60 % DMG zbraně a odhodí je od bran (+krvácení u dýk / +omráčení u 2H). Odemkne Drtiče a Akrobata."
+    },
+    {
+      "id": "hybrid_druid",
+      "branch": "hybrid",
+      "between": ["agility", "magic"],
+      "phase": 1.5,
+      "max": 3,
+      "reqAll": { "agility_base": 3, "magic_base": 3 },
+      "name": "Přírodní pouto",
+      "icon": "🐺",
+      "desc": "HYBRID (Agilita 3 + Magie 3): [SHIFT] zanechá trnité kořeny (slow + jed); střely a kouzla mají 12/22/32 % šanci vyvolat vlka. Odemkne Mistra kuše a Arcimága."
+    },
+    {
+      "id": "hybrid_runic_fort",
+      "branch": "hybrid",
+      "between": ["magic", "build"],
+      "phase": 1.5,
+      "max": 3,
+      "reqAll": { "magic_base": 3, "build_base": 3 },
+      "name": "Runové opevnění",
+      "icon": "💠",
+      "desc": "HYBRID (Magie 3 + Build 3): Kouzlo u brány ji nabije runami (20/38/60 DPS útočníkům); pasti dávají +25/50/75 % magic DMG a odemkne Runové miny. Odemkne Runového kováře a Architekta."
+    },
+    {
+      "id": "combat_fencer",
+      "branch": "combat",
+      "phase": 2,
+      "slot": "A",
+      "exclusiveWith": "combat_crusher",
+      "max": 3,
+      "reqAny": [{ "combat_base": 5 }],
+      "name": "Šermíř",
+      "icon": "🤺",
+      "desc": "VOLBA A (1H / Dýky): +12 % rychlost útoku, +8 % Crit a krvácení při zásahu za úroveň."
+    },
+    {
+      "id": "combat_crusher",
+      "branch": "combat",
+      "phase": 2,
+      "slot": "B",
+      "exclusiveWith": "combat_fencer",
+      "max": 3,
+      "reqAny": [{ "combat_base": 5 }, { "hybrid_power_dash": 1 }],
+      "name": "Drtič",
+      "icon": "🪓",
+      "desc": "VOLBA B (2H zbraně): +20 % šířka seku (Cleave), +30 % odhození a 12/22/32 % šance na Omráčení (Stun)."
+    },
+    {
+      "id": "agility_acrobat",
+      "branch": "agility",
+      "phase": 2,
+      "slot": "A",
+      "exclusiveWith": "agility_marksman",
+      "max": 3,
+      "reqAny": [{ "agility_base": 5 }, { "hybrid_power_dash": 1 }],
+      "name": "Akrobat",
+      "icon": "🤸",
+      "desc": "VOLBA A: Plná nezranitelnost při [SHIFT] a po dokončení +20/35/50 % rychlost pohybu i útoku na 3 s."
+    },
+    {
+      "id": "agility_marksman",
+      "branch": "agility",
+      "phase": 2,
+      "slot": "B",
+      "exclusiveWith": "agility_acrobat",
+      "max": 3,
+      "reqAny": [{ "agility_base": 5 }, { "hybrid_druid": 1 }],
+      "name": "Mistr kuše",
+      "icon": "🎯",
+      "desc": "VOLBA B: +15 % rychlost střelby, +15 % ranged DMG a +1 průraz šipek (od 2. úrovně)."
+    },
+    {
+      "id": "magic_archmage",
+      "branch": "magic",
+      "phase": 2,
+      "slot": "A",
+      "exclusiveWith": "magic_runesmith",
+      "max": 3,
+      "reqAny": [{ "magic_base": 5 }, { "hybrid_druid": 1 }],
+      "name": "Arcimág",
+      "icon": "🔥",
+      "desc": "VOLBA A: +25 % plošný dosah (AoE) kouzel za úroveň a přidává popálení (Burn) i zpomalení (Slow)."
+    },
+    {
+      "id": "magic_runesmith",
+      "branch": "magic",
+      "phase": 2,
+      "slot": "B",
+      "exclusiveWith": "magic_archmage",
+      "max": 3,
+      "reqAny": [{ "magic_base": 5 }, { "hybrid_runic_fort": 1 }],
+      "name": "Runový kovář",
+      "icon": "⚡",
+      "desc": "VOLBA B: Přidává +15/30/45 % bonusového magic DMG do útoků zbraní a obnovuje 8/14/20 many za zásah."
+    },
+    {
+      "id": "build_architect",
+      "branch": "build",
+      "phase": 2,
+      "slot": "A",
+      "exclusiveWith": "build_shieldwall",
+      "max": 3,
+      "reqAny": [{ "build_base": 5 }, { "hybrid_runic_fort": 1 }],
+      "name": "Architekt",
+      "icon": "⚙️",
+      "desc": "VOLBA A: +25 % DMG pastí, -10/18/25 % cena staveb/vojska, +18 % síla posádky. Odemkne Pily, Ocelové brány a Arcimágy."
+    },
+    {
+      "id": "build_shieldwall",
+      "branch": "build",
+      "phase": 2,
+      "slot": "B",
+      "exclusiveWith": "build_architect",
+      "max": 3,
+      "reqAny": [{ "build_base": 5 }],
+      "name": "Štítová hradba",
+      "icon": "🛡️",
+      "desc": "VOLBA B: +10/18/25 % blokování, odemkne Shield Bash na [RMB], Ocelové brány (odraz DMG) a jednotku Štítonoš."
+    },
+    {
+      "id": "combat_fury",
+      "branch": "combat",
+      "phase": 3,
+      "max": 1,
+      "reqAny": [{ "combat_fencer": 3 }, { "combat_crusher": 3 }],
+      "name": "Válečný běs",
+      "icon": "🔥",
+      "desc": "ULTIMATE PERK: Aktivace [R] spustí na 10 s Běs (+45 % attack speed, +25 % Crit a každé zabití léčí 8 % Max HP)."
+    },
+    {
+      "id": "agility_shadow_hunter",
+      "branch": "agility",
+      "phase": 3,
+      "max": 1,
+      "reqAny": [{ "agility_acrobat": 3 }, { "agility_marksman": 3 }],
+      "name": "Stínový lovec",
+      "icon": "🦅",
+      "desc": "ULTIMATE PERK: Použití [SHIFT] okamžitě nabije útok/střelbu a příští zásah udělí +150 % bonusového poškození!"
+    },
+    {
+      "id": "magic_cataclysm",
+      "branch": "magic",
+      "phase": 3,
+      "max": 1,
+      "reqAny": [{ "magic_archmage": 3 }, { "magic_runesmith": 3 }],
+      "name": "Kataklyzma",
+      "icon": "🌌",
+      "desc": "ULTIMATE PERK: Každé 3. seslané kouzlo je zdarma (0 many, 0 CD) a vyvolá silnou tlakovou vlnu kolem hrdiny!"
+    },
+    {
+      "id": "build_citadel",
+      "branch": "build",
+      "phase": 3,
+      "max": 1,
+      "reqAny": [{ "build_architect": 3 }, { "build_shieldwall": 3 }],
+      "name": "Královská citadela",
+      "icon": "👑",
+      "desc": "ULTIMATE PERK: Odemkne Runové brány (Tier 5), všechny brány se regenerují (+12 HP/s) a v tvé blízkosti při opravě/štítu berou o 55 % méně DMG!"
+    }
+  ]
+}

@@ -79,20 +79,33 @@ function performPlayerAttack() {
   }
 
   const activeWeapon = state.activeSlot === 'melee' ? getMeleeWeapon() : getRangedWeapon();
-  const isCrit = Math.random() < (m.critChance + (activeWeapon.critChance || 0));
+  const stm = typeof getSkillTreeMultipliers === 'function'
+    ? getSkillTreeMultipliers()
+    : { meleeDmgMult: 1, meleeSpeedMult: 1, meleeArcBonus: 0, meleeKnockbackMult: 1, meleeCritBonus: 0, fencerBleedLvl: 0, crusherStunChance: 0, rangedDmgMult: 1, rangedSpeedMult: 1, rangedPierceBonus: 0, runesmithMagicPct: 0, runesmithManaOnHit: 0 };
+
+  const shadowMult = p.shadowHunterBuff ? 2.5 : 1;
+  if (p.shadowHunterBuff) {
+    p.shadowHunterBuff = false;
+    addFloatingText(p.x, p.y - 34, '🦅 +150 % STÍNOVÝ ZÁSAH!', '#4ade80');
+  }
+
+  const critChance = m.critChance + (activeWeapon.critChance || 0) + (state.activeSlot === 'melee' ? stm.meleeCritBonus : 0);
+  const isCrit = Math.random() < critChance;
 
   if (state.activeSlot === 'melee') {
     const weapon = getMeleeWeapon();
-    const skillMult = 1 + state.skills.melee_mastery * 0.15;
-    let baseDmg = Math.round(weapon.dmg * skillMult * m.dmgMult);
+    let baseDmg = Math.round(weapon.dmg * stm.meleeDmgMult * m.dmgMult * shadowMult);
     let dmg = isCrit ? baseDmg * 2 : baseDmg;
 
-    p.attackCd = Math.max(0.08, weapon.cd / m.attackSpeedMult);
-    p.swingDuration = Math.min(0.26, Math.max(0.13, p.attackCd * 0.78));
+    p.meleeCd = Math.max(0.08, weapon.cd / (m.attackSpeedMult * stm.meleeSpeedMult));
+    p.swingDuration = Math.min(0.26, Math.max(0.13, p.meleeCd * 0.78));
     p.swingTimer = p.swingDuration;
     p.swingCombo = (p.swingCombo || 1) * -1; // Alternate left-to-right & right-to-left swings!
     p.swingDir = p.angle;
     playSfx('swing');
+
+    const effArc = weapon.arc + stm.meleeArcBonus;
+    const effKb = (weapon.knockback || 10) * stm.meleeKnockbackMult;
 
     for (const e of state.enemies) {
       const dx = e.x - p.x;
@@ -103,14 +116,30 @@ function performPlayerAttack() {
         while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
         while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
 
-        if (Math.abs(angleDiff) <= weapon.arc / 2 || dist < p.r + e.r + 6) {
+        if (Math.abs(angleDiff) <= effArc / 2 || dist < p.r + e.r + 6) {
           damageEnemy(
             e,
             dmg,
-            Math.cos(p.angle) * (weapon.knockback || 10),
-            Math.sin(p.angle) * (weapon.knockback || 10),
+            Math.cos(p.angle) * effKb,
+            Math.sin(p.angle) * effKb,
             { source: 'melee', isCrit }
           );
+
+          // Fencer: Bleed on fast weapon hit
+          if (stm.fencerBleedLvl > 0 && e.hp > 0) {
+            applyEnemyStatus(e, 'bleed', 3.5, Math.max(6, Math.round(dmg * 0.16 * stm.fencerBleedLvl)));
+          }
+          // Crusher: Stun chance on heavy 2H hit
+          if (stm.crusherStunChance > 0 && e.hp > 0 && Math.random() < stm.crusherStunChance) {
+            applyEnemyStatus(e, 'stun', 1.4);
+            addFloatingText(e.x, e.y - e.r - 18, '💫 STUN!', '#facc15');
+          }
+          // Runesmith: Bonus Magic DMG + Mana restore on weapon hit
+          if (stm.runesmithMagicPct > 0 && e.hp > 0) {
+            const mDmg = Math.max(4, Math.round(dmg * stm.runesmithMagicPct));
+            damageEnemy(e, mDmg, 0, 0, { source: 'melee', color: '#c084fc', silent: true });
+            p.mana = Math.min(p.maxMana || 100, (p.mana || 0) + stm.runesmithManaOnHit);
+          }
 
           // Paladin Set (No Crossbow): Bonus Holy DMG on melee hits
           if (combos.holyEnhance && e.hp > 0) {
@@ -133,11 +162,10 @@ function performPlayerAttack() {
     }
   } else {
     const weapon = getRangedWeapon();
-    const skillMult = 1 + state.skills.ranged_mastery * 0.15;
-    const baseDmg = Math.round(weapon.dmg * skillMult * m.dmgMult);
+    const baseDmg = Math.round(weapon.dmg * stm.rangedDmgMult * m.dmgMult * shadowMult);
     const dmg = isCrit ? baseDmg * 2 : baseDmg;
 
-    p.attackCd = Math.max(0.08, weapon.cd / m.attackSpeedMult);
+    p.rangedCd = Math.max(0.08, weapon.cd / (m.attackSpeedMult * stm.rangedSpeedMult));
     p.recoilTimer = 0.16;
     p.muzzleFlashTimer = weapon.splash ? 0.12 : 0.06;
     playSfx('shoot');
@@ -155,17 +183,27 @@ function performPlayerAttack() {
         vy: Math.sin(a) * weapon.speed,
         r: weapon.splash ? 6 : 4,
         dmg: dmg,
-        pierce: weapon.pierce || 1,
+        pierce: (weapon.pierce || 1) + stm.rangedPierceBonus,
         splash: weapon.splash || 0,
         color: isCrit ? '#facc15' : weapon.color,
         isFrost: !!weapon.isFrost,
         isCrit: isCrit,
+        runesmithMagicPct: stm.runesmithMagicPct,
+        runesmithManaOnHit: stm.runesmithManaOnHit,
         source: 'ranged',
         fromEnemy: false,
         fromTroop: false,
         hitIds: new Set(),
         life: 1.5
       });
+    }
+
+    // Druid Hybrid: Ranged shots have a chance to summon a Nature Wolf ally!
+    if (typeof getSkillRank === 'function') {
+      const dLvl = getSkillRank('hybrid_druid');
+      if (dLvl > 0 && Math.random() < ([0, 0.10, 0.18, 0.28][dLvl] || 0.28)) {
+        summonDruidWolf(p.x, p.y);
+      }
     }
 
     if (combos.blessingLord) {
@@ -244,8 +282,15 @@ function applyDamageToPlayer(rawDmg, attacker = null) {
 
 function killEnemy(e) {
   state.kills++;
-  const goldMult = (1 + state.skills.greed * 0.15) * getBlessingStatMultipliers().goldMult;
+  const stm = typeof getSkillTreeMultipliers === 'function' ? getSkillTreeMultipliers() : { goldMult: 1 };
+  const goldMult = stm.goldMult * getBlessingStatMultipliers().goldMult;
   const goldEarned = Math.round(e.gold * goldMult);
+
+  // Válečný běs (Combat Phase 3): kills during Battle Frenzy heal 8% Max HP!
+  if (state.player && state.player.battleFrenzyTimer > 0) {
+    const heal = Math.max(4, Math.round(state.player.maxHp * 0.08));
+    state.player.hp = Math.min(state.player.maxHp, state.player.hp + heal);
+  }
 
   // Drop interactive gold coin on ground (auto-collected or picked up)
   state.lootCoins.push({
@@ -258,6 +303,9 @@ function killEnemy(e) {
   state.score += goldEarned * 10;
   gainXp(e.xp);
   spawnParticles(e.x, e.y, '#991b1b', 14);
+  if (e.isBoss) {
+    playSfx('boss_death');
+  }
 
   // Spawn death tumble/fade animation
   if (!state.dyingEnemies) state.dyingEnemies = [];
@@ -286,7 +334,8 @@ function gainXp(amount) {
     state.xp -= state.xpNext;
     state.level++;
     state.skillPoints++;
-    state.xpNext = Math.round(state.xpNext * 1.32);
+    // Tuned 50-wave XP curve -> ~18-22 skill points across a full 50-wave run
+    state.xpNext = Math.round(95 + state.level * 60 + state.level * state.level * 14);
     state.player.hp = state.player.maxHp;
     playSfx('levelup');
     addFloatingText(state.player.x, state.player.y - 40, `ÚROVEŇ ${state.level}! (+1 ⭐)`, '#38bdf8');
@@ -304,24 +353,36 @@ function updateGame(dt) {
   const p = state.player;
   const m = getBlessingStatMultipliers();
   const combos = getActiveCombos();
+  const stm = typeof getSkillTreeMultipliers === 'function'
+    ? getSkillTreeMultipliers()
+    : { manaRegenMult: 1, blockStaminaMult: 1, repairRateMult: 1, trapDmgMult: 1, trapMagicBonus: 0 };
 
-  // Passive HP regeneration from armor_4, vitality skill, or blessings (or Dev God Mode)
+  // Mana & Stamina regeneration
+  p.mana = Math.min(p.maxMana || 100, (p.mana || 0) + (8 * stm.manaRegenMult) * dt);
+  if (p.isBlocking) {
+    p.stamina = Math.max(0, (p.stamina || 0) - (16 * stm.blockStaminaMult) * dt);
+    if (p.stamina <= 0) p.isBlocking = false;
+  } else {
+    p.stamina = Math.min(p.maxStamina || 100, (p.stamina || 0) + 7 * dt);
+  }
+
+  // Passive HP regeneration from armor_4 or blessings (or Dev God Mode)
   if (devConfig.godMode) {
     p.hp = p.maxHp;
   } else {
-    const regen = (state.skills.vitality * 3) + (state.equippedArmor === 'armor_4' ? 6 : 0) + (m.hpRegenBonus || 0);
+    const regen = (state.equippedArmor === 'armor_4' ? 6 : 0) + (m.hpRegenBonus || 0);
     if (regen > 0 && p.hp < p.maxHp) {
       p.hp = Math.min(p.maxHp, p.hp + regen * dt);
     }
   }
 
-  // Runic gate regeneration (Tier 5)
-  if (state.barricadeTier >= 5) {
-    for (const g of state.gates) {
-      if (g.hp > 0 && g.hp < g.maxHp) {
-        g.hp = Math.min(g.maxHp, g.hp + 15 * dt);
-      }
+  // Gate regeneration (Tier 5 Runic Gates OR Build Phase 3: Královská citadela) + Runic Fortification aura timer
+  const gateRegen = (state.barricadeTier >= 5 ? 15 : 0) + (typeof getSkillRank === 'function' && getSkillRank('build_citadel') > 0 ? 12 : 0);
+  for (const g of state.gates) {
+    if (gateRegen > 0 && g.hp > 0 && g.hp < g.maxHp) {
+      g.hp = Math.min(g.maxHp, g.hp + gateRegen * dt);
     }
+    if (g.runicTimer > 0) g.runicTimer = Math.max(0, g.runicTimer - dt);
   }
 
   // Player movement: physical Knight Dodge Lunge vs normal WASD movement
@@ -345,17 +406,24 @@ function updateGame(dt) {
     p.y += p.dashDirY * stepDist;
     resolveWallCollisions(p, true);
 
-    // Warrior Power Dash: knock back enemies away and deal 15% base DMG
+    // Power Dash (Warrior OR Hybrid Boj+Agilita): knock back enemies and deal scaled weapon DMG
     if (p.dashType === 'power_dash') {
-      const dashDmg = Math.max(6, Math.round(getPlayerBaseDamage() * 0.15));
+      const pdLvl = typeof getSkillRank === 'function' ? getSkillRank('hybrid_power_dash') : 0;
+      const dmgRatio = pdLvl > 0 ? ([0.15, 0.25, 0.40, 0.60][pdLvl] || 0.60) : 0.15;
+      const dashDmg = Math.max(6, Math.round(getPlayerBaseDamage() * dmgRatio));
+      const mw = getMeleeWeapon();
       for (const e of state.enemies) {
         if (e.hp <= 0 || (p.dashHitSet && p.dashHitSet.has(e))) continue;
         const d = Math.hypot(e.x - p.x, e.y - p.y);
-        if (d <= p.r + e.r + 22) {
+        if (d <= p.r + e.r + 24) {
           if (p.dashHitSet) p.dashHitSet.add(e);
           const nx = d > 1 ? (e.x - p.x) / d : p.dashDirX;
           const ny = d > 1 ? (e.y - p.y) / d : p.dashDirY;
-          damageEnemy(e, dashDmg, nx * 64, ny * 64, { color: '#fb923c' });
+          damageEnemy(e, dashDmg, nx * 68, ny * 68, { color: '#fb923c' });
+          if (pdLvl > 0 && e.hp > 0) {
+            if (mw && mw.handType === 'dagger') applyEnemyStatus(e, 'bleed', 4.0, Math.max(8, Math.round(dashDmg * 0.4)));
+            if (mw && mw.handType === '2h') applyEnemyStatus(e, 'stun', 1.3);
+          }
           resolveWallCollisions(e, true);
         }
       }
@@ -426,7 +494,8 @@ function updateGame(dt) {
 
   updateCamera();
   p.angle = Math.atan2(getMouseWorldY() - p.y, getMouseWorldX() - p.x);
-  if (p.attackCd > 0) p.attackCd -= dt;
+  if (p.meleeCd > 0) p.meleeCd = Math.max(0, p.meleeCd - dt);
+  if (p.rangedCd > 0) p.rangedCd = Math.max(0, p.rangedCd - dt);
   if (p.swingTimer > 0) p.swingTimer = Math.max(0, p.swingTimer - dt);
   if (p.recoilTimer > 0) p.recoilTimer = Math.max(0, p.recoilTimer - dt);
   if (p.muzzleFlashTimer > 0) p.muzzleFlashTimer = Math.max(0, p.muzzleFlashTimer - dt);
@@ -437,8 +506,12 @@ function updateGame(dt) {
   if (p.holyBuffTimer > 0) p.holyBuffTimer = Math.max(0, p.holyBuffTimer - dt);
   if (p.invisTimer > 0) p.invisTimer = Math.max(0, p.invisTimer - dt);
   if (p.invisCd > 0) p.invisCd = Math.max(0, p.invisCd - dt);
+  if (p.rmbCd > 0) p.rmbCd = Math.max(0, p.rmbCd - dt);
+  if (p.battleFrenzyTimer > 0) p.battleFrenzyTimer = Math.max(0, p.battleFrenzyTimer - dt);
+  if (p.postDashBuffTimer > 0) p.postDashBuffTimer = Math.max(0, p.postDashBuffTimer - dt);
 
-  if (mouse.down && p.attackCd <= 0 && p.bloodPoolTimer <= 0) {
+  const curSlotCd = state.activeSlot === 'ranged' ? (p.rangedCd || 0) : (p.meleeCd || 0);
+  if (mouse.down && curSlotCd <= 0 && p.bloodPoolTimer <= 0) {
     performPlayerAttack();
   }
 
@@ -457,7 +530,7 @@ function updateGame(dt) {
     state.repairPrompt = `Drž [F] pro opravu: ${nearestDamagedGate.name} (${Math.ceil(nearestDamagedGate.hp)}/${nearestDamagedGate.maxHp} HP)`;
     if (keys['f']) {
       const wasBroken = nearestDamagedGate.hp <= 0;
-      const repairRate = 115 * (1 + state.skills.engineer * 0.30);
+      const repairRate = 115 * stm.repairRateMult;
       nearestDamagedGate.hp = Math.min(nearestDamagedGate.maxHp, nearestDamagedGate.hp + repairRate * dt);
       if (wasBroken && nearestDamagedGate.hp > 0) {
         resolveWallCollisions(p, true);
@@ -473,17 +546,27 @@ function updateGame(dt) {
     state.repairPrompt = '';
   }
 
-  // Rotate saw traps & damage enemies near gates
-  const sawDps = getSawDps();
-  const spikeDps = getSpikeDps();
+  // Rotate saw traps & damage enemies near gates (scaled by Architect + Runic Fortification!)
+  const trapScale = stm.trapDmgMult * (1 + stm.trapMagicBonus);
+  const sawDps = getSawDps() * trapScale;
+  const spikeDps = getSpikeDps() * trapScale;
+  const hasRunicMines = state.ownedTraps.includes('runic_mines');
+  const runicMineDps = hasRunicMines ? 48 * trapScale : 0;
   for (const g of state.gates) {
     g.sawAngle += dt * 7;
-    if (sawDps > 0) {
+    if (sawDps > 0 || runicMineDps > 0) {
       const sawPos = getGateSawPosition(g);
       for (const e of state.enemies) {
-        if (Math.hypot(e.x - sawPos.x, e.y - sawPos.y) <= e.r + 22) {
-          e.hp -= sawDps * dt;
-          if (Math.random() < 0.25) spawnParticles(e.x, e.y, '#f87171', 1);
+        if (Math.hypot(e.x - sawPos.x, e.y - sawPos.y) <= e.r + 28) {
+          if (sawDps > 0) {
+            e.hp -= sawDps * dt;
+            if (Math.random() < 0.25) spawnParticles(e.x, e.y, '#f87171', 1);
+          }
+          if (runicMineDps > 0 && e.hp > 0) {
+            e.hp -= runicMineDps * dt;
+            applyEnemyStatus(e, 'slow', 1.2, 0.30);
+            if (Math.random() < 0.2) spawnParticles(e.x, e.y, '#a855f7', 1);
+          }
           if (e.hp <= 0) killEnemy(e);
         }
       }
@@ -585,13 +668,22 @@ function updateGame(dt) {
 }
 
 function updateTroops(dt) {
-  const warlordMult = (1 + state.skills.warlord * 0.18) * (state.ownedTraps.includes('castle_banners') ? 1.2 : 1);
+  const stm = typeof getSkillTreeMultipliers === 'function' ? getSkillTreeMultipliers() : { troopPowerMult: 1 };
+  const warlordMult = stm.troopPowerMult * (state.ownedTraps.includes('castle_banners') ? 1.2 : 1);
   const holyActive = state.player.holyBuffTimer > 0;
   const holySpeedMult = holyActive ? 1.35 : 1;
   const holyAtkSpeedMult = holyActive ? 1.40 : 1;
 
   for (let i = state.troops.length - 1; i >= 0; i--) {
     const t = state.troops[i];
+    if (t.isWolf) {
+      t.lifeTimer = (t.lifeTimer || 0) - dt;
+      if (t.lifeTimer <= 0) {
+        spawnParticles(t.x, t.y, '#4ade80', 8);
+        state.troops.splice(i, 1);
+        continue;
+      }
+    }
     if (t.hp <= 0) {
       spawnParticles(t.x, t.y, '#60a5fa', 10);
       state.troops.splice(i, 1);
@@ -726,7 +818,7 @@ function triggerBossShieldSlam(boss) {
     maxLife: 0.45
   });
 
-  playSfx('slam');
+  playSfx('boss_slam');
   addFloatingText(boss.x, boss.y - boss.r - 22, '💥 ÚDER ŠTÍTEM!', '#fb923c');
 
   // Ring of dust & fire particles around the boss
@@ -827,6 +919,13 @@ function updateEnemies(dt, spikeDps) {
     const effDmg = Math.max(1, Math.round(e.dmg * dmgMult));
     const isSilenced = !!(e.statuses && e.statuses.silence);
     const isBlinded = !!(e.statuses && e.statuses.blind);
+    const isStunned = !!(e.statuses && e.statuses.stun);
+
+    // Stunned (Crusher 2H / Shield Bash / Power Dash): completely immobilized!
+    if (isStunned) {
+      e.isMoving = false;
+      continue;
+    }
 
     // Blind & Confusion (Rogue Smoke Bomb / Chaos Vortex): wander aimlessly and cannot attack!
     if (isBlinded) {
@@ -898,14 +997,25 @@ function updateEnemies(dt, spikeDps) {
             e.attackAnimDur = 0.28;
             e.attackAnimTimer = 0.28;
             e.attackSwingDir = (e.attackSwingDir || 1) * -1;
-            gate.hp = Math.max(0, gate.hp - Math.round(effDmg * gateDmgMult));
+            let citadelDr = 1.0;
+            if (typeof getSkillRank === 'function' && getSkillRank('build_citadel') > 0 && getDistanceToGateBox(p.x, p.y, gate) <= 150 && (keys['f'] || p.isBlocking || isShieldActiveInLoadout())) {
+              citadelDr = 0.45;
+            }
+            const gDmg = Math.max(1, Math.round(effDmg * gateDmgMult * citadelDr));
+            gate.hp = Math.max(0, gate.hp - gDmg);
             playSfx('hit');
             spawnParticles(e.x + Math.cos(e.angle) * e.r, e.y + Math.sin(e.angle) * e.r, '#a16207', 4);
+            // Iron/Steel gate reflection when Build Shieldwall is unlocked
+            if (state.barricadeTier >= 4 && typeof getSkillRank === 'function' && getSkillRank('build_shieldwall') > 0) {
+              damageEnemy(e, Math.max(4, Math.round(gDmg * 0.25)), 0, 0, { color: '#94a3b8', silent: true });
+            }
           }
         }
-        // Spikes hurt enemies bashing the gate
-        if (spikeDps > 0) {
-          e.hp -= spikeDps * dt;
+        // Spikes & Runic Fortification hurt enemies bashing the gate
+        const gateAuraDps = spikeDps + (gate.runicTimer > 0 ? (gate.runicDps || 20) : 0);
+        if (gateAuraDps > 0) {
+          e.hp -= gateAuraDps * dt;
+          if (gate.runicTimer > 0 && Math.random() < 0.2) spawnParticles(e.x, e.y, '#a855f7', 1);
           if (e.hp <= 0) {
             killEnemy(e);
             continue;
@@ -1062,6 +1172,10 @@ function updateProjectiles(dt) {
             pr.pierce = 0;
           } else {
             damageEnemy(e, pr.dmg, (pr.vx / 600) * 6, (pr.vy / 600) * 6, dmgOpts);
+            if (pr.runesmithMagicPct > 0 && e.hp > 0) {
+              damageEnemy(e, Math.max(3, Math.round(pr.dmg * pr.runesmithMagicPct)), 0, 0, { source: 'ranged', color: '#c084fc', silent: true });
+              p.mana = Math.min(p.maxMana || 100, (p.mana || 0) + (pr.runesmithManaOnHit || 0));
+            }
             if (pr.isFrost && e.hp > 0) applyEnemyStatus(e, 'slow', 3.0, combos.frostTouch ? 0.45 : 0.25);
             pr.pierce--;
           }

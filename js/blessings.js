@@ -195,7 +195,7 @@ function getActiveCombos() {
   const thornsTank = state.equippedArmor === 'armor_thorns' && state.ownedArmor.includes('shield_battle');
   const frostWeapon = !!(melee.isFrost || ranged.isFrost);
   const frostTouch = state.blessings.includes('frost_touch');
-  const rogue = (state.equippedMelee === 'daggers' || state.ownedMelee.includes('daggers')) && (!state.everBoughtArmor || !state.equippedArmor);
+  const rogue = state.equippedMelee === 'daggers' && !state.equippedArmor;
   const archer = state.blessings.includes('archer_card');
   const blessingLord = state.blessings.includes('blessing_lord');
   const madness = state.equippedMelee === 'staff_madness' || state.ownedMelee.includes('staff_madness');
@@ -341,23 +341,25 @@ function getActiveUltInfo() {
 
 function getActiveDashInfo() {
   const c = getActiveCombos();
+  const hasHybridPowerDash = typeof getSkillRank === 'function' && getSkillRank('hybrid_power_dash') > 0;
   if (c.bloodLord) {
     return { id: 'blood_pool', name: 'Kaluž', icon: '🩸', img: 'icons/blood_pool.jpg', desc: 'Blood Pool [SHIFT]: Proměníš se na 3.5 s v nezranitelnou kaluž krve (15 % base DMG)!' };
   }
   if (c.archer) {
     return { id: 'archer_roll', name: 'Roll', icon: '🤸', img: 'icons/archer_roll.jpg', desc: 'Archer Roll [SHIFT]: Delší nezranitelný kotoul!' };
   }
-  if (c.warrior) {
-    return { id: 'power_dash', name: 'P-Dash', icon: '💥', img: 'icons/power_dash.jpg', desc: 'Power Dash [SHIFT]: Prorazí a odhodí nepřátele za 15 % base DMG!' };
+  if (hasHybridPowerDash || c.warrior) {
+    return { id: 'power_dash', name: 'P-Dash', icon: '💥', img: 'icons/power_dash.jpg', desc: 'Power Dash [SHIFT]: Prorazí a odhodí nepřátele se zbraňovým poškozením!' };
   }
-  return { id: 'dash', name: 'Dash', icon: '💨', img: 'icons/dash.jpg', desc: 'Rytířský úskok [SHIFT]' };
+  return { id: 'dash', name: 'Dash', icon: '💨', img: 'icons/dash.jpg', desc: 'Pohybový spell [SHIFT]' };
 }
 
 function getPlayerBaseDamage() {
   const w = state.activeSlot === 'ranged' ? getRangedWeapon() : getMeleeWeapon();
-  const skillMult = state.activeSlot === 'ranged'
-    ? (1 + state.skills.ranged_mastery * 0.15)
-    : (1 + state.skills.melee_mastery * 0.15);
+  const stm = typeof getSkillTreeMultipliers === 'function'
+    ? getSkillTreeMultipliers()
+    : { meleeDmgMult: 1, rangedDmgMult: 1 };
+  const skillMult = state.activeSlot === 'ranged' ? stm.rangedDmgMult : stm.meleeDmgMult;
   return Math.max(10, Math.round(w.dmg * skillMult * getBlessingStatMultipliers().dmgMult));
 }
 
@@ -403,6 +405,10 @@ function applyEnemyStatus(e, type, duration, power = 0) {
     prev.timer = Math.max(prev.timer, duration);
     prev.amount = Math.max(prev.amount, power || 0.35);
     e.statuses.statDebuff = prev;
+  } else if (type === 'stun') {
+    const prev = e.statuses.stun || { timer: 0 };
+    prev.timer = Math.max(prev.timer, duration);
+    e.statuses.stun = prev;
   }
 }
 
@@ -467,6 +473,10 @@ function updateEnemyStatuses(e, dt) {
   if (st.statDebuff) {
     st.statDebuff.timer -= dt;
     if (st.statDebuff.timer <= 0) delete st.statDebuff;
+  }
+  if (st.stun) {
+    st.stun.timer -= dt;
+    if (st.stun.timer <= 0) delete st.stun;
   }
 }
 
@@ -769,14 +779,46 @@ function executeActiveDash() {
   p.dashType = dashInfo.id;
   p.dashHitSet = new Set();
 
-  playSfx('dash');
+  // Skill Tree [SHIFT] Synergies: Acrobat burst, Shadow Hunter empower, Druid thorny roots, Runic Gate & Cataclysm!
+  if (typeof getSkillRank === 'function') {
+    if (getSkillRank('agility_acrobat') > 0) {
+      p.postDashBuffTimer = 3.0;
+    }
+    if (getSkillRank('agility_shadow_hunter') > 0) {
+      p.meleeCd = 0;
+      p.rangedCd = 0;
+      p.shadowHunterBuff = true;
+      addFloatingText(p.x, p.y - 44, '🦅 STÍNOVÝ LOVEC (+150% DMG)!', '#4ade80');
+    }
+    const druidLvl = getSkillRank('hybrid_druid');
+    if (druidLvl > 0) {
+      state.groundZones.push({
+        type: 'thorny_roots',
+        x: p.x,
+        y: p.y,
+        r: 72,
+        life: 4.5,
+        maxLife: 4.5,
+        tickCd: 0.1,
+        poisonDps: [0, 12, 22, 34][druidLvl] || 34
+      });
+    }
+    if (typeof tryChargeNearbyGateRunes === 'function') tryChargeNearbyGateRunes();
+    if (typeof triggerCataclysmCheck === 'function') {
+      if (triggerCataclysmCheck()) p.dashCd = 0.25;
+    }
+  }
+
   if (dashInfo.id === 'archer_roll') {
+    playSfx('dash');
     addFloatingText(p.x, p.y - 28, '🤸 KOTOUL!', '#a3e635');
     spawnParticles(p.x, p.y, '#a3e635', 10);
   } else if (dashInfo.id === 'power_dash') {
+    playSfx('dash');
     addFloatingText(p.x, p.y - 28, '💥 POWER DASH!', '#fb923c');
     spawnParticles(p.x, p.y, '#fb923c', 12);
   } else {
+    playSfx('dash');
     spawnParticles(p.x, p.y, '#cbd5e1', 7);
   }
   updateHud();
@@ -797,7 +839,16 @@ function executeActiveUltimate() {
   p.angle = Math.atan2(getMouseWorldY() - p.y, getMouseWorldX() - p.x);
 
   const combos = getActiveCombos();
-  const baseDmg = getPlayerBaseDamage();
+  const stm = typeof getSkillTreeMultipliers === 'function' ? getSkillTreeMultipliers() : { ultPowerMult: 1 };
+  const baseDmg = Math.round(getPlayerBaseDamage() * stm.ultPowerMult);
+
+  // Combat Capstone: Válečný běs (10s Battle Frenzy on Ultimate activation!)
+  if (typeof getSkillRank === 'function' && getSkillRank('combat_fury') > 0) {
+    p.battleFrenzyTimer = 10.0;
+    addFloatingText(p.x, p.y - 54, '🔥 VÁLEČNÝ BĚS! (+45% AS, +25% CRIT, HEAL)', '#f97316');
+  }
+  if (typeof tryChargeNearbyGateRunes === 'function') tryChargeNearbyGateRunes();
+  if (typeof triggerCataclysmCheck === 'function') triggerCataclysmCheck();
 
   // Blood Pact spell HP cost
   if (state.blessings.includes('blood_pact') && !devConfig.godMode) {
@@ -1127,6 +1178,20 @@ function updateGroundZones(dt) {
           }
         }
       }
+    } else if (z.type === 'thorny_roots') {
+      z.tickCd -= dt;
+      if (z.tickCd <= 0) {
+        z.tickCd = 0.45;
+        for (const e of state.enemies) {
+          if (e.hp <= 0) continue;
+          if (Math.hypot(e.x - z.x, e.y - z.y) <= z.r + e.r) {
+            applyEnemyStatus(e, 'slow', 1.4, 0.58);
+            applyEnemyStatus(e, 'poison', 3.5, z.poisonDps || 14);
+          }
+        }
+      }
+    } else if (z.type === 'arcane_burst') {
+      // Visual-only ring burst; damage already applied on cast
     } else if (z.type === 'arrow_slow') {
       z.tickCd -= dt;
       if (z.tickCd <= 0) {

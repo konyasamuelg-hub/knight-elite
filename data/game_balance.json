@@ -34,7 +34,7 @@
     { "id": "royal_halberd", "name": "Královská halapartna", "cost": 3920, "dmg": 310, "range": 86, "cd": 0.25, "arc": 2.3, "knockback": 26, "isTopTier": true }
   ],
   "rangedWeapons": [
-    { "id": "light_xbow", "name": "Lehká kuše", "cost": 0, "dmg": 18, "cd": 0.52, "speed": 540, "shots": 1, "pierce": 1, "isStarterRanged": true },
+    { "id": "light_xbow", "name": "Lehká kuše", "cost": 0, "dmg": 18, "cd": 1.82, "speed": 540, "shots": 1, "pierce": 1, "isStarterRanged": true },
     { "id": "hunting_bow", "name": "Lovecký luk", "cost": 190, "dmg": 32, "cd": 0.36, "speed": 640, "shots": 1, "pierce": 1, "isBow": true },
     { "id": "heavy_arbalest", "name": "Těžká arbalesta", "cost": 225, "dmg": 38, "cd": 0.46, "speed": 640, "shots": 1, "pierce": 2, "isCrossbow": true },
     { "id": "frost_bow", "name": "Ledový luk", "cost": 520, "dmg": 48, "cd": 0.33, "speed": 670, "shots": 1, "pierce": 2, "isBow": true, "isFrost": true },

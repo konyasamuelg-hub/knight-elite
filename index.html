@@ -3,17 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Knight Elite - Flash Remake</title>
+  <title>Knight's Path (v0.4.0)</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div id="flash-wrapper">
-    <!-- Top Flash portal style header -->
+    <!-- Top header bar -->
     <div id="portal-bar">
       <div class="portal-brand">
-        <span class="flash-badge">FLASH</span>
-        <strong>KNIGHT ELITE</strong>
-        <span class="subtitle">Castle Defense Remake (50 Vln)</span>
+        <span class="flash-badge">v0.4.0</span>
+        <strong>KNIGHT'S PATH</strong>
+        <span class="subtitle">Castle Defense RPG (50 Vln)</span>
       </div>
       <div class="portal-controls">
         <button id="btn-dev-toggle" class="portal-btn dev-btn" title="Vývojářský panel pro testování [§]">🛠️ DEV</button>
@@ -30,11 +30,12 @@
 
       <!-- Top HUD Overlay (Top-Left Kills + Centered Wave Banner + Top-Right Gold/SP) -->
       <div id="hud-top">
-        <div class="hud-box kill-box" title="Počet zabitých nepřátel">
+        <div class="hud-box kill-box" title="Počet zabitých nepřátel a aktuální titul buildu">
           <div class="kill-row">
             <span class="kill-icon">💀</span> <span style="font-size:11px; color:#cbd5e1; font-weight:700;">ZABITÍ:</span>
             <span id="hud-kills">0</span>
           </div>
+          <div id="hud-hero-title" class="hero-title-tag">Dobrodruh</div>
         </div>
 
         <div class="hud-box wave-box">
@@ -74,6 +75,7 @@
           <!-- Keycap Hints Strip -->
           <div class="hud-quick-actions">
             <div class="action-hint"><kbd>WASD</kbd><span>Pohyb</span></div>
+            <div class="action-hint"><kbd>RMB</kbd><span id="hud-rmb-label">Těžký</span></div>
             <div class="action-hint"><kbd>SHIFT</kbd><span>Spell</span></div>
             <div class="action-hint"><kbd>R</kbd><span>Ultimátka</span></div>
             <div class="action-hint"><kbd>F</kbd><span>Oprava</span></div>
@@ -82,13 +84,16 @@
           </div>
 
           <div class="rpg-main-dock">
-            <!-- Left HP Bar & Red Globe -->
+            <!-- Left HP Bar & Stamina + Red Globe -->
             <div class="hp-side-box">
               <div class="bar-wrap hp-wrap" id="hud-hp-wrap">
                 <div id="hud-hp-bar" class="bar-fill hp-fill" style="width: 100%"></div>
                 <span id="hud-hp-text" class="bar-text"></span>
               </div>
-              <div class="hud-orb-label">ZDRAVÍ HRDINY</div>
+              <div class="mini-res-track" id="hud-stamina-wrap" title="Výdrž (Blok / Těžký úder [RMB])">
+                <div id="hud-stamina-bar" class="mini-res-fill stamina-fill" style="width: 100%"></div>
+              </div>
+              <div class="hud-orb-label">ZDRAVÍ &amp; VÝDRŽ</div>
             </div>
 
             <div class="rpg-orb hp-orb" title="Zdraví rytíře">
@@ -140,7 +145,10 @@
                 <div id="hud-xp-bar" class="bar-fill xp-fill" style="width: 0%"></div>
                 <span id="hud-lvl-text" class="bar-text">Úroveň 1</span>
               </div>
-              <div class="hud-orb-label">ÚROVEŇ &amp; XP</div>
+              <div class="mini-res-track" id="hud-mana-wrap" title="Mana (Magická kouzla [RMB])">
+                <div id="hud-mana-bar" class="mini-res-fill mana-fill" style="width: 100%"></div>
+              </div>
+              <div class="hud-orb-label">ÚROVEŇ &amp; MANA</div>
             </div>
           </div>
         </div>
@@ -213,8 +221,8 @@
       <!-- Main Title Screen Overlay (Classic Flash Menu) -->
       <div id="title-screen" class="overlay-screen">
         <div class="title-card">
-          <div class="studio-tag">WARNOCKWORLD / SUPERHRY FLASH KLASIKA</div>
-          <h1 class="game-logo">KNIGHT <span>ELITE</span></h1>
+          <div class="studio-tag">CASTLE DEFENSE ACTION RPG • v0.4.0</div>
+          <h1 class="game-logo">KNIGHT'S <span>PATH</span></h1>
           <p class="game-tagline">Ubraň poslední pevnost království proti 50 vlnám skřetů, goblinů a ogrů!</p>
 
           <div class="title-features">
@@ -300,12 +308,17 @@
               <div id="list-troops" class="troop-grid"></div>
             </div>
 
-            <!-- TAB 4: RPG Skill Tree -->
+            <!-- TAB 4: Branching RPG Skill Tree (4 Columns x 3 Phases + 3 Hybrid Bridges) -->
             <div id="tab-skills" class="tab-pane">
-              <div class="skill-header-note">
-                Za zabíjení skřetů získáváš zkušenosti (XP). Každá úroveň ti přidá <strong>1 Dovednostní bod (⭐)</strong>.
+              <div class="skill-tree-topbar">
+                <div class="st-identity">
+                  <span class="st-title-pill">🏷️ Titul: <strong id="tree-hero-title">Dobrodruh</strong></span>
+                  <span class="st-loadout-pill">⚔️ Sestava: <strong id="tree-loadout-label">1H + Střelná</strong></span>
+                  <span class="st-pts-pill">⭐ Volné body: <strong id="tree-sp">1</strong> | Investováno: <strong id="tree-spent">0</strong></span>
+                </div>
+                <button id="btn-skill-respec" class="respec-btn">🔄 Respec (150 🪙)</button>
               </div>
-              <div id="list-skills" class="skill-grid"></div>
+              <div id="skill-tree-board" class="skill-tree-board"></div>
             </div>
           </div>
 
@@ -366,7 +379,7 @@
       <!-- Help Modal -->
       <div id="help-modal" class="overlay-screen hidden">
         <div class="help-card">
-          <h2>❓ OVLÁDÁNÍ A PRAVIDLA KNIGHT ELITE</h2>
+          <h2>❓ OVLÁDÁNÍ A PRAVIDLA KNIGHT'S PATH</h2>
           <ul class="help-list">
             <li><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> nebo <kbd>Šipky</kbd> – Pohyb hrdiny po nádvoří</li>
             <li><kbd>SHIFT</kbd> – <strong>Pohybový spell</strong> (Dash, Roll, Power Dash nebo Kaluž krve – mění se podle tvé výbavy a požehnání; cooldown lze vylepšovat)</li>
@@ -416,6 +429,7 @@
   </div>
 
   <script src="js/audio.js"></script>
+  <script src="js/skill_tree.js"></script>
   <script src="js/config.js"></script>
   <script src="js/blessings.js"></script>
   <script src="js/waves_input.js"></script>

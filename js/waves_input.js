@@ -99,6 +99,11 @@ function startNextWave() {
   state.enemiesToSpawn = buildWaveQueue(state.wave);
   state.spawnTimer = 0.2;
   playSfx('horn');
+  if (state.wave % 10 === 0) {
+    playSfx('boss_wave');
+  } else {
+    playSfx('wave_roar');
+  }
   startBattleMusic();
 
   showWaveBanner(`VLNA ${state.wave} / 50`, getWaveSubtitle(state.wave));
@@ -132,6 +137,12 @@ function spawnEnemyFromSpec(spec) {
 
   const maxHp = Math.round(arch.hp * spec.hpScale);
   const dmg = Math.round(arch.dmg * spec.dmgScale);
+
+  if (spec.type === 'warlord_boss') {
+    playSfx('boss_spawn');
+  } else if (spec.type === 'ogre') {
+    playSfx('ogre_spawn');
+  }
 
   state.enemies.push({
     type: spec.type,
@@ -182,6 +193,7 @@ const mouse = { x: VIEW_W / 2, y: VIEW_H / 2, worldX: W / 2, worldY: H / 2, down
 
 function clearAllInputs() {
   mouse.down = false;
+  if (state && state.player) state.player.isBlocking = false;
   for (const k in keys) {
     keys[k] = false;
   }
@@ -212,7 +224,6 @@ window.addEventListener('selectstart', (e) => {
 });
 canvas.addEventListener('contextmenu', (e) => {
   e.preventDefault();
-  clearAllInputs();
 });
 
 window.addEventListener('keydown', (e) => {
@@ -290,11 +301,18 @@ canvas.addEventListener('mousedown', (e) => {
     e.preventDefault();
     mouse.down = true;
     ensureAudio();
+  } else if (e.button === 2) {
+    e.preventDefault();
+    ensureAudio();
+    if (typeof executeRightClickAbility === 'function') {
+      executeRightClickAbility();
+    }
   }
 });
 
 window.addEventListener('mouseup', (e) => {
   if (e.button === 0) mouse.down = false;
+  if (e.button === 2 && state && state.player) state.player.isBlocking = false;
 });
 
 function setWeaponSlot(slot) {

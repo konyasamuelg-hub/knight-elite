@@ -1,4 +1,4 @@
-# Přechod projektu Knight Elite do Godot 4 (GDScript)
+# Přechod projektu Knight's Path do Godot 4 (GDScript)
 
 Tato příručka mapuje stávající modulární JavaScript architekturu (`D:\Game\js\`) přímo na scény, nody a skripty v **Godot 4**.
 

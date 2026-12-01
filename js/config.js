@@ -85,20 +85,20 @@ Object.entries({
 // GAME DATA: WEAPONS, ARMOR, BARRICADES, TRAPS, TROOPS, SKILLS (+40% Economy)
 // --------------------------------------------------------------------------
 const MELEE_WEAPONS = [
-  { id: 'rusty_sword', name: 'Rezavý meč', cost: 0, dmg: 22, range: 52, cd: 0.45, arc: 1.35, color: '#a8a29e', desc: 'Základní železný meč.' },
-  { id: 'steel_broad', name: 'Ocelový široký meč', cost: 180, dmg: 38, range: 58, cd: 0.34, arc: 1.45, color: '#e2e8f0', desc: 'Vyvážený rytířský meč (+38 poškození).' },
-  { id: 'daggers', name: 'Stínové dýky', cost: 240, dmg: 28, range: 64, cd: 0.21, arc: 1.50, critChance: 0.15, isDaggers: true, color: '#94a3b8', desc: 'Rychlé dvojité dýky (15 % Crit, +20 % rychlost pohybu). Bez zbroje aktivují Rogue kombo!' },
-  { id: 'frost_blade', name: 'Ledová čepel', cost: 420, dmg: 54, range: 60, cd: 0.34, arc: 1.55, isFrost: true, color: '#38bdf8', desc: 'Mrazivý meč zpomalující zasažené nepřátele o 25 %.' },
-  { id: 'battle_axe', name: 'Trpasličí válečná sekera', cost: 480, dmg: 64, range: 62, cd: 0.40, arc: 1.75, color: '#cbd5e1', desc: 'Široký sek zasahující více skřetů.' },
-  { id: 'blood_knife', name: 'Blood Thirst Knife', cost: 680, dmg: 76, range: 66, cd: 0.27, arc: 1.55, isBlood: true, lifesteal: 0.12, color: '#dc2626', desc: 'Krvavá čepel (12 % lifesteal). S Blood Coatem odemyká Blood Lorda!' },
-  { id: 'paladin_hammer', name: 'Paladinské kladivo', cost: 1010, dmg: 105, range: 64, cd: 0.42, arc: 1.85, knockback: 18, isPaladin: true, color: '#fde047', desc: 'Silné odhození. Skvělé s Paladin Setem.' },
-  { id: 'staff_madness', name: 'Staff of Madness', cost: 1250, dmg: 98, range: 74, cd: 0.34, arc: 1.95, isMadness: true, color: '#c084fc', desc: 'Hůl bohyně šílenství: každé kolo náhodný buff, Madness karty a rotující ultimátka!' },
-  { id: 'orcbane', name: 'ORCBANE (Zhouba skřetů)', cost: 2170, dmg: 195, range: 74, cd: 0.28, arc: 2.1, knockback: 22, color: '#38bdf8', desc: 'Legendární zářící čepel z původní hry!' },
-  { id: 'royal_halberd', name: 'Královská halapartna', cost: 3920, dmg: 310, range: 86, cd: 0.25, arc: 2.3, knockback: 26, isTopTier: true, color: '#f43f5e', desc: 'Nejdražší zbraň nablízko. Nutná pro tajnou kartu Blessing of the Lord.' }
+  { id: 'rusty_sword', name: 'Rezavý meč', handType: '1h', cost: 0, dmg: 22, range: 52, cd: 0.45, arc: 1.35, color: '#a8a29e', desc: '[1H] Základní železný meč (lze kombinovat se štítem).' },
+  { id: 'steel_broad', name: 'Ocelový široký meč', handType: '1h', cost: 180, dmg: 38, range: 58, cd: 0.34, arc: 1.45, color: '#e2e8f0', desc: '[1H] Vyvážený rytířský meč (+38 poškození, lze se štítem).' },
+  { id: 'daggers', name: 'Stínové dýky', handType: 'dagger', cost: 240, dmg: 28, range: 64, cd: 0.21, arc: 1.50, critChance: 0.15, isDaggers: true, color: '#94a3b8', desc: '[Dýky] Rychlé dvojité dýky (15 % Crit, +20 % rychlost). Bez zbroje aktivují Rogue kombo!' },
+  { id: 'frost_blade', name: 'Ledová čepel', handType: '1h', cost: 420, dmg: 54, range: 60, cd: 0.34, arc: 1.55, isFrost: true, color: '#38bdf8', desc: '[1H] Mrazivý meč zpomalující nepřátele o 25 % (lze se štítem).' },
+  { id: 'battle_axe', name: 'Trpasličí válečná sekera', handType: '2h', cost: 480, dmg: 64, range: 62, cd: 0.40, arc: 1.75, color: '#cbd5e1', desc: '[2H] Široký sek zasahující více skřetů (těžká obouruční zbraň).' },
+  { id: 'blood_knife', name: 'Blood Thirst Knife', handType: 'dagger', cost: 680, dmg: 76, range: 66, cd: 0.27, arc: 1.55, isBlood: true, lifesteal: 0.12, color: '#dc2626', desc: '[Dýka] Krvavá čepel (12 % lifesteal). S Blood Coatem odemyká Blood Lorda!' },
+  { id: 'paladin_hammer', name: 'Paladinské kladivo', handType: '2h', cost: 1010, dmg: 105, range: 64, cd: 0.42, arc: 1.85, knockback: 18, isPaladin: true, color: '#fde047', desc: '[2H] Silné odhození (Drtič bonusy). Skvělé s Paladin Setem.' },
+  { id: 'staff_madness', name: 'Staff of Madness', handType: '2h', isStaff: true, cost: 1250, dmg: 98, range: 74, cd: 0.34, arc: 1.95, isMadness: true, color: '#c084fc', desc: '[2H Hůl] Hůl bohyně šílenství: náhodný buff každé kolo, kouzla [RMB] a Madness karty!' },
+  { id: 'orcbane', name: 'ORCBANE (Zhouba skřetů)', handType: '1h', cost: 2170, dmg: 195, range: 74, cd: 0.28, arc: 2.1, knockback: 22, color: '#38bdf8', desc: '[1H] Legendární zářící čepel (lze kombinovat se štítem)!' },
+  { id: 'royal_halberd', name: 'Královská halapartna', handType: '2h', cost: 3920, dmg: 310, range: 86, cd: 0.25, arc: 2.3, knockback: 26, isTopTier: true, color: '#f43f5e', desc: '[2H] Nejdražší obouruční zbraň. Nutná pro tajnou kartu Blessing of the Lord.' }
 ];
 
 const RANGED_WEAPONS = [
-  { id: 'light_xbow', name: 'Lehká kuše', cost: 0, dmg: 18, cd: 0.52, speed: 540, shots: 1, pierce: 1, isStarterRanged: true, color: '#d6d3d1', desc: 'Základní kuše pro střelbu přes hradby.' },
+  { id: 'light_xbow', name: 'Lehká kuše', cost: 0, dmg: 18, cd: 1.82, speed: 540, shots: 1, pierce: 1, isStarterRanged: true, color: '#d6d3d1', desc: 'Základní záložní kuše s delším přebíjením (1.82 s).' },
   { id: 'hunting_bow', name: 'Lovecký luk', cost: 190, dmg: 32, cd: 0.36, speed: 640, shots: 1, pierce: 1, isBow: true, color: '#a3e635', desc: 'Rychlý luk pro Archer build (neporušuje Paladin bez-kuše podmínku).' },
   { id: 'heavy_arbalest', name: 'Těžká arbalesta', cost: 225, dmg: 38, cd: 0.46, speed: 640, shots: 1, pierce: 2, isCrossbow: true, color: '#93c5fd', desc: 'Silné šipky pronikající 2 nepřáteli.' },
   { id: 'frost_bow', name: 'Ledový luk', cost: 520, dmg: 48, cd: 0.33, speed: 670, shots: 1, pierce: 2, isBow: true, isFrost: true, color: '#67e8f9', desc: 'Ledové šípy zpomalující nepřátele o 25 %.' },
@@ -132,6 +132,7 @@ const TRAP_UPGRADES = [
   { id: 'spikes_3', name: 'Krvavé hroty zkázy (Úr. 3)', cost: 1370, spikeDmg: 75, req: 'spikes_2', desc: 'Masivní bodce drtící útočníky u bran (75 DPS).' },
   { id: 'sawmill_1', name: 'Parní cirkulárky u bran', cost: 870, sawDmg: 60, desc: 'Nainstaluje rotující pilové kotouče před 4 brány!' },
   { id: 'sawmill_2', name: 'Dvojité diamantové pily', cost: 1890, sawDmg: 135, req: 'sawmill_1', desc: 'Zdvojnásobí výkon pilových kotoučů u bran.' },
+  { id: 'runic_mines', name: '💠 Runové miny u bran (Hybrid)', cost: 640, runicMineDmg: 48, desc: 'Vyžaduje Runové opevnění. Magicky zraňuje a zpomaluje nepřátele u všech 4 bran (48 magic DPS).' },
   { id: 'castle_banners', name: 'Královské válečné prapory', cost: 700, auraBonus: 0.2, desc: 'Zvyšuje útok všech tvých vojáků o +20 %.' }
 ];
 
@@ -162,6 +163,19 @@ const TROOP_TYPES = [
     projColor: '#fde047',
     color: '#22c55e',
     desc: 'Střílí šípy z bezpečí nádvoří přímo přes hradby a brány!'
+  },
+  {
+    id: 'shieldbearer',
+    name: 'Hradní štítonoš (Tank)',
+    baseCost: 245,
+    hp: 540,
+    dmg: 26,
+    range: 36,
+    cd: 0.62,
+    speed: 98,
+    ranged: false,
+    color: '#38bdf8',
+    desc: 'Vyžaduje Štítovou hradbu. Extrémně odolný obránce držící linii před prolomenou bránou.'
   },
   {
     id: 'knight',
@@ -296,17 +310,11 @@ function createNewGameState() {
     // Player RPG stats
     level: 1,
     xp: 0,
-    xpNext: 100,
+    xpNext: 120,
     skillPoints: 1,
-    skills: {
-      melee_mastery: 0,
-      ranged_mastery: 0,
-      dash_mastery: 0,
-      engineer: 0,
-      warlord: 0,
-      greed: 0,
-      vitality: 0
-    },
+    skills: typeof createEmptySkillTree === 'function' ? createEmptySkillTree() : {},
+    devUnlockedAll: false,
+    repairPrompt: '',
 
     // Equipment ownership
     ownedMelee: ['rusty_sword'],
@@ -343,7 +351,8 @@ function createNewGameState() {
       maxHp: 200,
       speed: 225,
       angle: 0,
-      attackCd: 0,
+      meleeCd: 0,
+      rangedCd: 0,
       swingTimer: 0,
       swingDuration: 0.22,
       swingCombo: 1,
@@ -368,6 +377,16 @@ function createNewGameState() {
       bloodPoolTimer: 0,
       bloodPoolTickCd: 0,
       smellyCloudCd: 0,
+      mana: 100,
+      maxMana: 100,
+      stamina: 100,
+      maxStamina: 100,
+      isBlocking: false,
+      rmbCd: 0,
+      battleFrenzyTimer: 0,
+      shadowHunterBuff: false,
+      postDashBuffTimer: 0,
+      spellCastCount: 0,
       walkTimer: 0,
       isMoving: false
     },
@@ -409,11 +428,16 @@ function getPlayerMaxHp() {
   let hp = 160;
   const worn = getEquippedArmorObj();
   if (worn) hp += worn.hpBonus;
-  if (state.ownedArmor.includes('shield_battle')) {
+  const shieldOk = typeof isShieldActiveInLoadout === 'function'
+    ? isShieldActiveInLoadout()
+    : state.ownedArmor.includes('shield_battle');
+  if (shieldOk) {
     const sh = ARMOR_UPGRADES.find(x => x.id === 'shield_battle');
     if (sh) hp += sh.hpBonus;
   }
-  hp += state.skills.vitality * 45;
+  const cBase = typeof getSkillRank === 'function' ? getSkillRank('combat_base') : 0;
+  const bBase = typeof getSkillRank === 'function' ? getSkillRank('build_base') : 0;
+  hp += (cBase + bBase) * 18;
   if (typeof getBlessingStatMultipliers === 'function') {
     const m = getBlessingStatMultipliers();
     hp = Math.round(hp * m.hpMult);
@@ -425,12 +449,19 @@ function getPlayerDamageReduction() {
   let def = 0;
   const worn = getEquippedArmorObj();
   if (worn) def += worn.defBonus;
-  if (state.ownedArmor.includes('shield_battle')) {
+  const shieldOk = typeof isShieldActiveInLoadout === 'function'
+    ? isShieldActiveInLoadout()
+    : state.ownedArmor.includes('shield_battle');
+  if (shieldOk) {
     const sh = ARMOR_UPGRADES.find(x => x.id === 'shield_battle');
     if (sh) def += sh.defBonus;
   }
   if (state.player && state.player.holyBuffTimer > 0) {
     def += 0.25;
+  }
+  if (state.player && state.player.isBlocking && shieldOk) {
+    const stm = typeof getSkillTreeMultipliers === 'function' ? getSkillTreeMultipliers() : { blockDrBonus: 0 };
+    def += 0.50 + (stm.blockDrBonus || 0);
   }
   if (typeof getActiveCombos === 'function') {
     const combos = getActiveCombos();
@@ -440,7 +471,7 @@ function getPlayerDamageReduction() {
     const m = getBlessingStatMultipliers();
     def += m.defBonus;
   }
-  return Math.max(0, Math.min(0.88, def));
+  return Math.max(0, Math.min(0.90, def));
 }
 
 function getPlayerMoveSpeed() {
@@ -448,6 +479,10 @@ function getPlayerMoveSpeed() {
   if (state.ownedMelee && state.ownedMelee.includes('daggers')) sp *= 1.20;
   if (state.player && state.player.holyBuffTimer > 0) sp *= 1.35;
   if (state.player && state.player.bloodPoolTimer > 0) sp *= 0.85;
+  if (state.player && state.player.isBlocking) sp *= 0.65;
+  if (typeof getSkillTreeMultipliers === 'function') {
+    sp *= getSkillTreeMultipliers().moveSpeedMult;
+  }
   if (typeof getBlessingStatMultipliers === 'function') {
     sp *= getBlessingStatMultipliers().speedMult;
   }
@@ -474,13 +509,13 @@ function getSawDps() {
 
 function getGateMaxHp() {
   const tierObj = BARRICADE_TIERS.find(t => t.level === state.barricadeTier) || BARRICADE_TIERS[0];
-  const mult = 1 + state.skills.engineer * 0.12;
-  return Math.round(tierObj.maxHp * mult);
+  const stm = typeof getSkillTreeMultipliers === 'function' ? getSkillTreeMultipliers() : { gateHpMult: 1 };
+  return Math.round(tierObj.maxHp * stm.gateHpMult);
 }
 
 function getDashMaxCooldown() {
-  const lvl = (state && state.skills && state.skills.dash_mastery) || 0;
-  let cd = Math.max(2.5, Number((DASH_BASE_CD - lvl * 1.5).toFixed(1)));
+  const stm = typeof getSkillTreeMultipliers === 'function' ? getSkillTreeMultipliers() : { dashCdReduction: 0, spellCdMult: 1 };
+  let cd = Math.max(2.5, Number(((DASH_BASE_CD - stm.dashCdReduction) * stm.spellCdMult).toFixed(1)));
   if (typeof getActiveCombos === 'function' && getActiveCombos().bloodLord) {
     cd = Math.max(6.0, cd); // Blood Pool (3.5s invuln) has a balanced minimum cooldown
   }
@@ -488,8 +523,8 @@ function getDashMaxCooldown() {
 }
 
 function getDashDistance() {
-  const lvl = (state && state.skills && state.skills.dash_mastery) || 0;
-  let dist = Math.round(DASH_BASE_DIST * (1 + lvl * 0.15));
+  const aBase = typeof getSkillRank === 'function' ? getSkillRank('agility_base') : 0;
+  let dist = Math.round(DASH_BASE_DIST * (1 + aBase * 0.12));
   if (state && state.blessings && state.blessings.includes('archer_card')) {
     dist = Math.round(dist * 1.25); // Archer Roll travels farther
   }
@@ -497,7 +532,7 @@ function getDashDistance() {
 }
 
 function getNextDashUpgradeCost() {
-  const lvl = (state && state.skills && state.skills.dash_mastery) || 0;
+  const lvl = typeof getSkillRank === 'function' ? getSkillRank('agility_base') : 0;
   const costs = [155, 310, 530, 810, 1190];
   return costs[lvl] || 1190;
 }

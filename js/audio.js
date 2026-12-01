@@ -131,10 +131,61 @@ function ensureAudio() {
   }
 }
 
+const SFX_FILES = {
+  wave_roar: ['sfx/orc_cry_1.mp3', 'sfx/orc_cry_2.mp3', 'sfx/orc_cry_3.mp3'],
+  boss_wave: ['sfx/warlord_roar.mp3'],
+  boss_spawn: ['sfx/boss_spawn.mp3'],
+  boss_slam: ['sfx/boss_slam.mp3'],
+  ogre_spawn: ['sfx/ogre_roar.mp3'],
+  boss_death: ['sfx/monster_death.mp3']
+};
+
+const sfxClipCache = {};
+const sfxClipLastPlayed = {};
+
+// Preload MP3 clips cleanly
+Object.values(SFX_FILES).flat().forEach((src) => {
+  if (!sfxClipCache[src]) {
+    const a = new Audio(src);
+    a.preload = 'auto';
+    sfxClipCache[src] = a;
+  }
+});
+
+function playAudioClip(type, minGapMs = 120) {
+  if (!soundEnabled || audioSettings.main <= 0 || audioSettings.effects <= 0) return false;
+  const list = SFX_FILES[type];
+  if (!list || list.length === 0) return false;
+
+  const tNow = performance.now();
+  if (tNow - (sfxClipLastPlayed[type] || 0) < minGapMs) return true;
+  sfxClipLastPlayed[type] = tNow;
+
+  const src = list[Math.floor(Math.random() * list.length)];
+  const vol = Math.max(0, Math.min(1, audioSettings.main * audioSettings.effects));
+  try {
+    const base = sfxClipCache[src];
+    const clip = base ? base.cloneNode() : new Audio(src);
+    clip.volume = vol;
+    const p = clip.play();
+    if (p && typeof p.catch === 'function') p.catch(() => {});
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
 let lastHitSfxAt = 0;
 
 function playSfx(type) {
   if (!soundEnabled || audioSettings.main <= 0 || audioSettings.effects <= 0) return;
+
+  if (SFX_FILES[type]) {
+    const gap = type === 'ogre_spawn' ? 3500 : (type === 'boss_slam' ? 400 : 120);
+    playAudioClip(type, gap);
+    if (type !== 'boss_slam') return; // Layer synth thud with boss_slam bellow!
+  }
+
   if (type === 'hit') {
     const tNow = performance.now();
     if (tNow - lastHitSfxAt < 45) return; // Throttle hit sfx for large AoE hordes
@@ -223,7 +274,7 @@ function playSfx(type) {
       gain.gain.linearRampToValueAtTime(0.01, now + 0.15);
       osc.start(now);
       osc.stop(now + 0.15);
-    } else if (type === 'slam') {
+    } else if (type === 'slam' || type === 'boss_slam') {
       osc.type = 'triangle';
       osc.frequency.setValueAtTime(125, now);
       osc.frequency.exponentialRampToValueAtTime(34, now + 0.35);

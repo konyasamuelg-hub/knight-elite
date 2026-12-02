@@ -69,9 +69,23 @@ function updateHud() {
     spBadge.style.display = 'none';
   }
 
-  document.getElementById('hud-melee-name').textContent = getMeleeWeapon().name.split(' ')[0];
-  document.getElementById('hud-ranged-name').textContent = getRangedWeapon().name.split(' ')[0];
+  const meleeW = getMeleeWeapon();
+  const rangedW = getRangedWeapon();
+  document.getElementById('hud-melee-name').textContent = meleeW.name.split(' ')[0];
+  document.getElementById('hud-ranged-name').textContent = rangedW.name.split(' ')[0];
   document.getElementById('hud-stance').textContent = state.troopStance === 'hold' ? 'Držet brány' : 'Následovat';
+
+  const meleeIconEl = document.querySelector('#slot-melee .slot-icon');
+  if (meleeIconEl && typeof SHOP_ITEM_ICONS !== 'undefined') {
+    const mSpec = SHOP_ITEM_ICONS[meleeW.id];
+    const mSig = (mSpec && mSpec.img) ? mSpec.img : '⚔️';
+    if (meleeIconEl.dataset.sig !== mSig) {
+      meleeIconEl.dataset.sig = mSig;
+      meleeIconEl.innerHTML = (mSpec && mSpec.img)
+        ? `<img src="${mSpec.img}" alt="${meleeW.name}" class="slot-icon-img pixel-art-contain" />`
+        : '⚔️';
+    }
+  }
 
   const ultSlot = document.getElementById('slot-ult');
   const ultStatus = document.getElementById('hud-ult-status');
@@ -164,34 +178,178 @@ function updateHud() {
   }
 }
 
+// Shop item icon map (supports pixel-art img paths when available + crisp emoji fallbacks)
+const SHOP_ITEM_ICONS = {
+  // Melee
+  rusty_sword:    { img: 'icons/rusty_sword.png' },
+  steel_broad:    { emoji: '⚔️', tint: '#cbd5e1' },
+  daggers:        { emoji: '🔪', tint: '#a78bfa' },
+  frost_blade:    { emoji: '❄️', tint: '#38bdf8' },
+  battle_axe:     { emoji: '🪓', tint: '#f97316' },
+  blood_knife:    { emoji: '🩸', tint: '#ef4444' },
+  paladin_hammer: { emoji: '🔨', tint: '#facc15' },
+  staff_madness:  { emoji: '🪄', tint: '#c084fc' },
+  orcbane:        { emoji: '⚔️', tint: '#4ade80' },
+  royal_halberd:  { emoji: '🔱', tint: '#fbbf24' },
+  // Ranged
+  light_xbow:     { emoji: '🏹', tint: '#d6b482' },
+  hunting_bow:    { emoji: '🏹', tint: '#4ade80' },
+  heavy_arbalest: { emoji: '🎯', tint: '#94a3b8' },
+  frost_bow:      { emoji: '❄️', tint: '#60a5fa' },
+  repeater_xbow:  { emoji: '⚡', tint: '#fbbf24' },
+  multi_ballista: { emoji: '🏹', tint: '#f97316' },
+  dragon_cannon:  { emoji: '🔥', tint: '#ef4444' },
+  // Armor & Utility
+  potion:         { img: 'icons/potion.jpg' },
+  armor_leather:  { emoji: '🦺', tint: '#a17449' },
+  armor_2:        { emoji: '⛓️', tint: '#cbd5e1' },
+  shield_battle:  { emoji: '🛡️', tint: '#60a5fa' },
+  armor_thorns:   { emoji: '🌿', tint: '#84cc16' },
+  armor_blood_coat: { emoji: '🧥', tint: '#ef4444' },
+  armor_paladin:  { emoji: '⚜️', tint: '#fde047' },
+  armor_4:        { emoji: '👑', tint: '#fbbf24' },
+  // Barricades & Traps
+  repair_gates:   { img: 'icons/skill_build_base.jpg' },
+  barricade_2:    { emoji: '🪵', tint: '#b45309' },
+  barricade_3:    { emoji: '🧱', tint: '#94a3b8' },
+  barricade_4:    { emoji: '🛡️', tint: '#cbd5e1' },
+  barricade_5:    { img: 'icons/skill_hybrid_runic_fort.jpg' },
+  minimap:        { emoji: '🗺️', tint: '#38bdf8' },
+  spikes_1:       { emoji: '🪵', tint: '#d97706' },
+  spikes_2:       { emoji: '🔷', tint: '#93c5fd' },
+  spikes_3:       { emoji: '🩸', tint: '#ef4444' },
+  sawmill_1:      { emoji: '⚙️', tint: '#cbd5e1' },
+  sawmill_2:      { emoji: '💎', tint: '#38bdf8' },
+  runic_mines:    { img: 'icons/skill_hybrid_runic_fort.jpg' },
+  castle_banners: { emoji: '🚩', tint: '#f59e0b' },
+  // Troops
+  soldier:        { emoji: '⚔️', tint: '#60a5fa' },
+  archer:         { emoji: '🏹', tint: '#4ade80' },
+  shieldbearer:   { emoji: '🛡️', tint: '#38bdf8' },
+  knight:         { emoji: '🏇', tint: '#f87171' },
+  wizard:         { emoji: '🔮', tint: '#c084fc' }
+};
+
+function renderShopIconHtml(iconKey, overrideImg) {
+  const spec = SHOP_ITEM_ICONS[iconKey] || {};
+  const img = overrideImg || spec.img;
+  if (img) {
+    return `<div class="shop-item-icon"><img class="shop-item-icon-img" src="${img}" alt="" draggable="false" /></div>`;
+  }
+  const style = spec.tint ? ` style="color:${spec.tint}"` : '';
+  return `<div class="shop-item-icon"><span class="shop-item-emoji"${style}>${spec.emoji || '⚔️'}</span></div>`;
+}
+
+function getShopTooltipEl() {
+  let tip = document.getElementById('shop-tooltip');
+  if (!tip) {
+    const win = document.querySelector('.shop-window');
+    if (!win) return null;
+    tip = document.createElement('div');
+    tip.id = 'shop-tooltip';
+    tip.className = 'shop-tooltip ornate-panel hidden';
+    win.appendChild(tip);
+  }
+  return tip;
+}
+
+function showShopTooltip(info, anchorEl) {
+  const tip = getShopTooltipEl();
+  const win = document.querySelector('.shop-window');
+  if (!tip || !win || !anchorEl) return;
+
+  const iconHtml = info.img
+    ? `<img src="${info.img}" alt="" class="st-tip-icon" />`
+    : `<span class="st-tip-icon st-tip-emoji">${info.emoji || '⚔️'}</span>`;
+  const statsHtml = (info.stats && info.stats.length)
+    ? `<div class="shop-tip-stats">${info.stats.map(s => `<span class="shop-stat-chip">${s}</span>`).join('')}</div>`
+    : '';
+  const statusHtml = info.status
+    ? `<div class="st-tip-status ${info.statusCls || 'nopts'}">${info.status}</div>`
+    : '';
+
+  tip.className = 'shop-tooltip ornate-panel';
+  tip.innerHTML = `
+    <div class="st-tip-head">
+      ${iconHtml}
+      <div class="st-tip-titles">
+        <div class="st-tip-name">${info.title}</div>
+        <div class="st-tip-tag">${info.tag || ''}</div>
+      </div>
+    </div>
+    ${statsHtml}
+    <div class="st-tip-desc">${info.desc || ''}</div>
+    ${statusHtml}
+  `;
+
+  const wRect = win.getBoundingClientRect();
+  const aRect = anchorEl.getBoundingClientRect();
+  const tW = tip.offsetWidth;
+  const tH = tip.offsetHeight;
+  const gap = 10;
+  let left = aRect.right - wRect.left + gap;
+  if (left + tW > wRect.width - 12) left = aRect.left - wRect.left - gap - tW;
+  if (left < 12) left = Math.max(12, Math.min(wRect.width - tW - 12, aRect.left - wRect.left + aRect.width / 2 - tW / 2));
+  let top = aRect.top - wRect.top + aRect.height / 2 - tH / 2;
+  top = Math.max(52, Math.min(wRect.height - tH - 52, top));
+  tip.style.left = `${Math.round(left)}px`;
+  tip.style.top = `${Math.round(top)}px`;
+}
+
+function hideShopTooltip() {
+  const tip = document.getElementById('shop-tooltip');
+  if (tip) tip.classList.add('hidden');
+}
+
+function bindShopItemTooltip(el, info) {
+  el.addEventListener('mouseenter', () => showShopTooltip(info, el));
+  el.addEventListener('mouseleave', hideShopTooltip);
+}
+
 function renderShopModal() {
   if (!state) return;
+  hideShopTooltip();
   document.getElementById('shop-gold').textContent = state.gold;
   document.getElementById('shop-sp').textContent = state.skillPoints;
   document.getElementById('shop-wave-status').textContent = state.waveActive
     ? `Hra pozastavena (Vlna ${state.wave} z 50)`
     : `Příprava před vlnou ${state.wave} z 50`;
 
-  // 1. Melee weapons
+  const handNames = { '1h': '1H Zbraň', '2h': '2H Obouruční', 'dagger': 'Dýky' };
+
+  // 1. Melee weapons (clean icon + title rows, full stats on hover tooltip)
   const meleeContainer = document.getElementById('list-melee');
   meleeContainer.innerHTML = '';
   for (const w of MELEE_WEAPONS) {
     const owned = state.ownedMelee.includes(w.id);
     const equipped = state.equippedMelee === w.id;
     const item = document.createElement('div');
-    item.className = `shop-item ${owned ? 'owned' : ''} ${equipped ? 'equipped' : ''}`;
+    item.className = `shop-item shop-item-compact ${owned ? 'owned' : ''} ${equipped ? 'equipped' : ''}`;
     item.innerHTML = `
+      ${renderShopIconHtml(w.id, w.img)}
       <div class="item-info">
         <div class="item-title">${w.name}</div>
-        <div class="item-desc">Útok: <strong>${w.dmg}</strong> | Dosah: ${w.range} | ${w.desc}</div>
       </div>
     `;
+    const spec = SHOP_ITEM_ICONS[w.id] || {};
+    bindShopItemTooltip(item, {
+      title: w.name,
+      tag: `ZBRAŇ NABLÍZKO • ${handNames[w.handType] || '1H'}`,
+      img: w.img || spec.img,
+      emoji: spec.emoji || '⚔️',
+      stats: [`⚔️ Útok: ${w.dmg}`, `📏 Dosah: ${w.range}`, `⚡ Rychlost: ${(1 / w.cd).toFixed(1)}/s`],
+      desc: w.desc,
+      status: equipped ? '✓ Aktuálně vybaveno' : (owned ? 'Vlastněno – klikni VYBAVIT' : `Cena: ${w.cost} 🪙`),
+      statusCls: equipped ? 'maxed' : (owned ? 'buy' : (state.gold >= w.cost ? 'nopts' : 'locked'))
+    });
+
     const btn = document.createElement('button');
-    btn.className = `small-buy-btn ${owned && !equipped ? 'equip-btn' : ''}`;
     if (equipped) {
+      btn.className = 'small-buy-btn btn-state-ok';
       btn.textContent = '✓ VYBAVENO';
       btn.disabled = true;
     } else if (owned) {
+      btn.className = 'small-buy-btn equip-btn';
       btn.textContent = 'VYBAVIT';
       btn.onclick = () => {
         state.equippedMelee = w.id;
@@ -200,6 +358,7 @@ function renderShopModal() {
         renderShopModal();
       };
     } else {
+      btn.className = 'small-buy-btn';
       btn.textContent = `Koupit (${w.cost} 🪙)`;
       btn.disabled = state.gold < w.cost;
       btn.onclick = () => {
@@ -218,26 +377,41 @@ function renderShopModal() {
     meleeContainer.appendChild(item);
   }
 
-  // 2. Ranged weapons
+  // 2. Ranged weapons (clean icon + title rows, full stats on hover tooltip)
   const rangedContainer = document.getElementById('list-ranged');
   rangedContainer.innerHTML = '';
   for (const w of RANGED_WEAPONS) {
     const owned = state.ownedRanged.includes(w.id);
     const equipped = state.equippedRanged === w.id;
     const item = document.createElement('div');
-    item.className = `shop-item ${owned ? 'owned' : ''} ${equipped ? 'equipped' : ''}`;
+    item.className = `shop-item shop-item-compact ${owned ? 'owned' : ''} ${equipped ? 'equipped' : ''}`;
     item.innerHTML = `
+      ${renderShopIconHtml(w.id, w.img)}
       <div class="item-info">
         <div class="item-title">${w.name}</div>
-        <div class="item-desc">Útok: <strong>${w.dmg}x${w.shots}</strong> | ${w.desc}</div>
       </div>
     `;
+    const spec = SHOP_ITEM_ICONS[w.id] || {};
+    const stats = [`🏹 Útok: ${w.dmg}${w.shots > 1 ? ` × ${w.shots}` : ''}`, `⚡ Kadence: ${(1 / w.cd).toFixed(1)}/s`];
+    if (w.pierce > 1) stats.push(`🎯 Průraz: ${w.pierce}`);
+    bindShopItemTooltip(item, {
+      title: w.name,
+      tag: w.isCrossbow ? 'STŘELNÁ ZBRAŇ • KUŠE' : 'STŘELNÁ ZBRAŇ • LUK / DĚLO',
+      img: w.img || spec.img,
+      emoji: spec.emoji || '🏹',
+      stats,
+      desc: w.desc,
+      status: equipped ? '✓ Aktuálně vybaveno' : (owned ? 'Vlastněno – klikni VYBAVIT' : `Cena: ${w.cost} 🪙`),
+      statusCls: equipped ? 'maxed' : (owned ? 'buy' : (state.gold >= w.cost ? 'nopts' : 'locked'))
+    });
+
     const btn = document.createElement('button');
-    btn.className = `small-buy-btn ${owned && !equipped ? 'equip-btn' : ''}`;
     if (equipped) {
+      btn.className = 'small-buy-btn btn-state-ok';
       btn.textContent = '✓ VYBAVENO';
       btn.disabled = true;
     } else if (owned) {
+      btn.className = 'small-buy-btn equip-btn';
       btn.textContent = 'VYBAVIT';
       btn.onclick = () => {
         state.equippedRanged = w.id;
@@ -246,6 +420,7 @@ function renderShopModal() {
         renderShopModal();
       };
     } else {
+      btn.className = 'small-buy-btn';
       btn.textContent = `Koupit (${w.cost} 🪙)`;
       btn.disabled = state.gold < w.cost;
       btn.onclick = () => {
@@ -265,7 +440,7 @@ function renderShopModal() {
     rangedContainer.appendChild(item);
   }
 
-  // 3. Armor & Potions
+  // 3. Armor, Shield, Potion & Movement Spell
   const armorContainer = document.getElementById('list-armor');
   armorContainer.innerHTML = '';
 
@@ -273,9 +448,10 @@ function renderShopModal() {
   const potItem = document.createElement('div');
   potItem.className = 'shop-item';
   potItem.innerHTML = `
+    ${renderShopIconHtml('potion')}
     <div class="item-info">
-      <div class="item-title">🧪 Léčivý lektvar [Klávesa H] (Máš: ${state.potions})</div>
-      <div class="item-desc">Okamžitě vyléčí 60 % maximálního zdraví rytíře v boji.</div>
+      <div class="item-title">Léčivý lektvar [H] (Máš: ${state.potions})</div>
+      <div class="item-desc">Okamžitě vyléčí 60 % maximálního zdraví rytíře.</div>
     </div>
   `;
   const potBtn = document.createElement('button');
@@ -296,20 +472,22 @@ function renderShopModal() {
 
   // Movement spell info row (upgraded via Skill Tree -> Agilita)
   const agilLvl = typeof getSkillRank === 'function' ? getSkillRank('agility_base') : 0;
+  const dashInfo = typeof getActiveDashInfo === 'function' ? getActiveDashInfo() : null;
+  const dashIconImg = (dashInfo && dashInfo.img) ? dashInfo.img : 'icons/dash.jpg';
   const dashItem = document.createElement('div');
   dashItem.className = `shop-item ${agilLvl >= 5 ? 'owned' : ''}`;
   dashItem.innerHTML = `
+    ${renderShopIconHtml('dash', dashIconImg)}
     <div class="item-info">
-      <div class="item-title">✨ Pohybový spell [SHIFT] (Agilita ${agilLvl} / 5)</div>
-      <div class="item-desc">Aktuální cooldown: <strong>${getDashMaxCooldown()} s</strong> | Vylepšuješ ve <strong>Stromu dovedností → AGILITA</strong> (zkracuje CD, přidává i-frames i Power Dash).</div>
+      <div class="item-title">Pohybový spell [SHIFT] (Agilita ${agilLvl}/5)</div>
+      <div class="item-desc">CD: <strong>${getDashMaxCooldown()} s</strong> • Vylepšuj ve Stromu schopností.</div>
     </div>
   `;
   const dashBtn = document.createElement('button');
   dashBtn.className = 'small-buy-btn equip-btn';
   dashBtn.textContent = '⭐ Otevřít Strom';
   dashBtn.onclick = () => {
-    const skillTab = document.querySelector('.shop-tab[data-tab="tab-skills"]');
-    if (skillTab) skillTab.click();
+    if (typeof toggleSkillTreeModal === 'function') toggleSkillTreeModal(true);
   };
   dashItem.appendChild(dashBtn);
   armorContainer.appendChild(dashItem);
@@ -319,19 +497,38 @@ function renderShopModal() {
     const equipped = a.isShield ? owned : state.equippedArmor === a.id;
     const displayName = (a.id === 'armor_leather' && state.moldyArmorUnlocked)
       ? '🧀 Plesnivý armor (Ex-Kožená)'
-      : a.name;
+      : a.name.replace(/^🛡️\s*/, '');
+    const showInlineHint = a.id === 'armor_leather' && equipped;
     const item = document.createElement('div');
-    item.className = `shop-item ${owned ? 'owned' : ''} ${equipped ? 'equipped' : ''}`;
+    item.className = `shop-item ${showInlineHint ? '' : 'shop-item-compact'} ${owned ? 'owned' : ''} ${equipped ? 'equipped' : ''}`;
     item.innerHTML = `
+      ${renderShopIconHtml(a.id, a.img)}
       <div class="item-info">
         <div class="item-title">${displayName}</div>
-        <div class="item-desc">${a.desc}</div>
+        ${showInlineHint ? `<div class="item-desc">+${a.hpBonus} HP, -${Math.round(a.defBonus * 100)} % DMG</div>` : ''}
       </div>
     `;
+    const spec = SHOP_ITEM_ICONS[a.id] || {};
+    const armorStats = [];
+    if (a.hpBonus) armorStats.push(`❤️ +${a.hpBonus} Max HP`);
+    if (a.defBonus) armorStats.push(`🛡️ -${Math.round(a.defBonus * 100)} % DMG`);
+    if (a.weight) armorStats.push(a.weight === 'heavy' ? '⚖️ Těžká' : '🪶 Lehká');
+    bindShopItemTooltip(item, {
+      title: displayName,
+      tag: a.isShield ? 'DOPLNĚK • ŠTÍT' : 'ZBROJ',
+      img: a.img || spec.img,
+      emoji: spec.emoji || '🛡️',
+      stats: armorStats,
+      desc: a.desc,
+      status: equipped ? '✓ Aktuálně vybaveno' : (owned ? 'Vlastněno – klikni VYBAVIT' : `Cena: ${a.cost} 🪙`),
+      statusCls: equipped ? 'maxed' : (owned ? 'buy' : (state.gold >= a.cost ? 'nopts' : 'locked'))
+    });
+
     const btn = document.createElement('button');
     btn.className = 'small-buy-btn';
     if (a.isShield) {
       if (owned) {
+        btn.className = 'small-buy-btn btn-state-ok';
         btn.textContent = '✓ VYBAVENO';
         btn.disabled = true;
       } else {
@@ -399,17 +596,19 @@ function renderShopModal() {
   const repItem = document.createElement('div');
   repItem.className = 'shop-item';
   repItem.innerHTML = `
+    ${renderShopIconHtml('repair_gates')}
     <div class="item-info">
-      <div class="item-title">🔨 Okamžitě opravit všechny 4 brány</div>
+      <div class="item-title">Okamžitě opravit všechny 4 brány</div>
       <div class="item-desc">Opraví všechny poškozené nebo prolomené brány na 100 % (nebo drž [F] u brány zdarma).</div>
     </div>
   `;
   const repBtn = document.createElement('button');
-  repBtn.className = 'small-buy-btn';
   if (missingGateHp <= 1) {
+    repBtn.className = 'small-buy-btn btn-state-ok';
     repBtn.textContent = '✓ BRÁNY JSOU 100%';
     repBtn.disabled = true;
   } else {
+    repBtn.className = 'small-buy-btn';
     repBtn.textContent = `Opravit (${repairCost} 🪙)`;
     repBtn.disabled = state.gold < repairCost;
     repBtn.onclick = () => {
@@ -444,20 +643,23 @@ function renderShopModal() {
     const item = document.createElement('div');
     item.className = `shop-item ${owned ? 'owned' : ''}`;
     item.innerHTML = `
+      ${renderShopIconHtml('barricade_' + b.level)}
       <div class="item-info">
         <div class="item-title">Úroveň ${b.level}: ${b.name}</div>
         <div class="item-desc">${b.desc}</div>
       </div>
     `;
     const btn = document.createElement('button');
-    btn.className = 'small-buy-btn';
     if (owned) {
+      btn.className = 'small-buy-btn btn-state-ok';
       btn.textContent = '✓ POSTAVENO';
       btn.disabled = true;
     } else if (!treeUnlocked) {
+      btn.className = 'small-buy-btn btn-state-locked';
       btn.textContent = lockReason;
       btn.disabled = true;
     } else {
+      btn.className = 'small-buy-btn';
       btn.textContent = canBuyTier ? `Vylepšit (${cost} 🪙)` : `Vyžaduje Úr. ${b.level - 1}`;
       btn.disabled = !canBuyTier || state.gold < cost;
       btn.onclick = () => {
@@ -491,23 +693,27 @@ function renderShopModal() {
     if (t.id === 'runic_mines' && !fortUnlocks.runicMines) { treeUnlocked = false; lockReason = '🔒 Runové opevnění'; }
     const cost = t.id === 'minimap' ? t.cost : Math.round(t.cost * fortDiscount);
 
+    const cleanName = t.name.replace(/^(🗺️|💠)\s*/, '');
     const item = document.createElement('div');
     item.className = `shop-item ${owned ? 'owned' : ''}`;
     item.innerHTML = `
+      ${renderShopIconHtml(t.id)}
       <div class="item-info">
-        <div class="item-title">${t.name}</div>
+        <div class="item-title">${cleanName}</div>
         <div class="item-desc">${t.desc}</div>
       </div>
     `;
     const btn = document.createElement('button');
-    btn.className = 'small-buy-btn';
     if (owned) {
+      btn.className = 'small-buy-btn btn-state-ok';
       btn.textContent = '✓ INSTALOVÁNO';
       btn.disabled = true;
     } else if (!treeUnlocked) {
+      btn.className = 'small-buy-btn btn-state-locked';
       btn.textContent = lockReason;
       btn.disabled = true;
     } else {
+      btn.className = 'small-buy-btn';
       btn.textContent = reqMet ? `Koupit (${cost} 🪙)` : 'Vyžaduje předchozí';
       btn.disabled = !reqMet || state.gold < cost;
       btn.onclick = () => {
@@ -528,6 +734,7 @@ function renderShopModal() {
   const hiredTroops = state.troops.filter(t => !t.isWolf);
   document.getElementById('troop-count-text').textContent = `${hiredTroops.length} / ${state.maxTroops}`;
   const healTroopsBtn = document.getElementById('btn-heal-troops');
+  healTroopsBtn.className = 'small-buy-btn heal-troops-btn';
   const troopsNeedHeal = state.troops.some(t => t.hp < t.maxHp);
   healTroopsBtn.disabled = !troopsNeedHeal || state.gold < 55;
   healTroopsBtn.onclick = () => {
@@ -554,20 +761,23 @@ function renderShopModal() {
     const item = document.createElement('div');
     item.className = 'shop-item';
     item.innerHTML = `
+      ${renderShopIconHtml(tr.id)}
       <div class="item-info">
         <div class="item-title">${tr.name} (Najato: ${countOfType})</div>
         <div class="item-desc">HP: ${tr.hp} | Útok: ${tr.dmg} | ${tr.desc}</div>
       </div>
     `;
     const btn = document.createElement('button');
-    btn.className = 'small-buy-btn';
     if (!treeUnlocked) {
+      btn.className = 'small-buy-btn btn-state-locked';
       btn.textContent = lockReason;
       btn.disabled = true;
     } else if (hiredTroops.length >= state.maxTroops) {
+      btn.className = 'small-buy-btn btn-state-locked';
       btn.textContent = 'PLNÁ POSÁDKA';
       btn.disabled = true;
     } else {
+      btn.className = 'small-buy-btn';
       btn.textContent = `Najmout (${cost} 🪙)`;
       btn.disabled = state.gold < cost;
       btn.onclick = () => {
@@ -595,12 +805,18 @@ function renderSkillTreeUI() {
   const titleEl = document.getElementById('tree-hero-title');
   const loadoutEl = document.getElementById('tree-loadout-label');
   const spEl = document.getElementById('tree-sp');
+  const shopSpEl = document.getElementById('shop-sp');
+  const shopGoldEl = document.getElementById('shop-gold');
+  const lvlEl = document.getElementById('tree-lvl');
   const spentEl = document.getElementById('tree-spent');
   const respecBtn = document.getElementById('btn-skill-respec');
 
   if (titleEl) titleEl.textContent = getDynamicHeroTitle();
   if (loadoutEl) loadoutEl.textContent = getLoadoutLabel();
   if (spEl) spEl.textContent = state.skillPoints;
+  if (shopSpEl) shopSpEl.textContent = state.skillPoints;
+  if (shopGoldEl) shopGoldEl.textContent = state.gold;
+  if (lvlEl) lvlEl.textContent = state.level;
   const spent = getTotalSkillPointsSpent();
   if (spentEl) spentEl.textContent = spent;
 
@@ -613,41 +829,69 @@ function renderSkillTreeUI() {
     };
   }
 
-  function makeNodeEl(node) {
+  // Grid placement (8 sub-columns: each branch owns 2, hybrids sit between branches)
+  const TIERS = [
+    { cls: 'st-tier-p1', label: '1. FÁZE', nodes: [
+      ['combat_base', '1 / 3'], ['agility_base', '3 / 5'], ['magic_base', '5 / 7'], ['build_base', '7 / 9']
+    ] },
+    { cls: 'st-tier-hy', label: 'HYBRID', nodes: [
+      ['hybrid_power_dash', '2 / 4'], ['hybrid_druid', '4 / 6'], ['hybrid_runic_fort', '6 / 8']
+    ] },
+    { cls: 'st-tier-p2', label: '2. FÁZE', nodes: [
+      ['combat_fencer', '1 / 2'], ['combat_crusher', '2 / 3'],
+      ['agility_acrobat', '3 / 4'], ['agility_marksman', '4 / 5'],
+      ['magic_archmage', '5 / 6'], ['magic_runesmith', '6 / 7'],
+      ['build_architect', '7 / 8'], ['build_shieldwall', '8 / 9']
+    ] },
+    { cls: 'st-tier-p3', label: '3. FÁZE', nodes: [
+      ['combat_fury', '1 / 3'], ['agility_shadow_hunter', '3 / 5'], ['magic_cataclysm', '5 / 7'], ['build_citadel', '7 / 9']
+    ] }
+  ];
+
+  function getNodeState(node) {
     const rank = getSkillRank(node.id);
     const maxed = rank >= node.max;
     const exclLocked = isSkillNodeLockedByExclusive(node);
     const unlocked = isSkillNodeUnlocked(node);
     const canBuy = canUpgradeSkillNode(node.id);
+    return { rank, maxed, exclLocked, unlocked, canBuy };
+  }
 
+  function makeNodeEl(node, gridCol) {
+    const st = getNodeState(node);
     const btn = document.createElement('button');
     btn.type = 'button';
-    let cls = `st-node branch-${node.branch}`;
-    if (maxed) cls += ' maxed';
-    else if (rank > 0) cls += ' invested';
-    if (exclLocked) cls += ' exclusive-locked';
-    else if (!unlocked) cls += ' locked';
-    else if (canBuy) cls += ' available';
+    btn.dataset.id = node.id;
+    let cls = `st-node branch-${node.branch} phase-${String(node.phase).replace('.', '-')}`;
+    if (st.maxed) cls += ' maxed';
+    else if (st.rank > 0) cls += ' invested';
+    if (st.exclLocked) cls += ' exclusive-locked';
+    else if (!st.unlocked) cls += ' locked';
+    else if (st.canBuy) cls += ' available';
     btn.className = cls;
-    btn.disabled = !canBuy;
+    btn.style.gridColumn = gridCol;
+    btn.setAttribute('aria-label', `${node.name} ${st.rank}/${node.max}`);
+    if (!st.canBuy) btn.setAttribute('aria-disabled', 'true');
 
-    let statusTxt = '🔒 Zamčeno';
-    if (maxed) statusTxt = '✓ MAX';
-    else if (exclLocked) statusTxt = '✖ Zvolena druhá cesta';
-    else if (canBuy) statusTxt = '⭐ Klikni (+1 bod)';
-    else if (unlocked) statusTxt = 'Odemčeno (0 ⭐)';
-
+    const iconHtml = node.img
+      ? `<img class="st-node-img" src="${node.img}" alt="" draggable="false" />`
+      : `<span class="st-node-emoji">${node.icon}</span>`;
     btn.innerHTML = `
-      <div class="st-node-top">
-        <span class="st-node-name">${node.icon} ${node.name}</span>
-        <span class="st-node-rank">${rank}/${node.max}</span>
-      </div>
-      <div class="st-node-desc">${node.desc}</div>
-      <div class="st-node-status">${statusTxt}</div>
+      <span class="st-node-frame">${iconHtml}</span>
+      <span class="st-node-rank">${st.rank}/${node.max}</span>
+      ${st.canBuy ? '<span class="st-node-plus">+</span>' : ''}
     `;
+
+    btn.addEventListener('mouseenter', () => showSkillTooltip(node.id, btn));
+    btn.addEventListener('focus', () => showSkillTooltip(node.id, btn));
+    btn.addEventListener('mouseleave', hideSkillTooltip);
+    btn.addEventListener('blur', hideSkillTooltip);
     btn.onclick = () => {
+      if (!canUpgradeSkillNode(node.id)) return;
       if (upgradeSkillNode(node.id)) {
         renderShopModal();
+        const fresh = board.querySelector(`.st-node[data-id="${node.id}"]`);
+        if (fresh) showSkillTooltip(node.id, fresh);
       }
     };
     return btn;
@@ -655,78 +899,200 @@ function renderSkillTreeUI() {
 
   board.innerHTML = '';
 
-  // Branch Headers (BOJ - AGILITA - MAGIE - BUILD)
+  // SVG layer for prerequisite connector lines
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const linkSvg = document.createElementNS(svgNS, 'svg');
+  linkSvg.setAttribute('class', 'st-links');
+  board.appendChild(linkSvg);
+
+  // Branch headers (BOJ / AGILITA / MAGIE / BUILD)
   const heads = document.createElement('div');
   heads.className = 'st-branch-headers';
-  for (const br of SKILL_TREE_BRANCHES) {
+  SKILL_TREE_BRANCHES.forEach((br, i) => {
     const h = document.createElement('div');
     h.className = `st-branch-head st-branch-${br.id}`;
+    h.style.gridColumn = `${i * 2 + 1} / ${i * 2 + 3}`;
     h.textContent = `${br.icon} ${br.name}`;
     heads.appendChild(h);
-  }
+  });
   board.appendChild(heads);
 
-  // Phase 1
-  const d1 = document.createElement('div');
-  d1.className = 'st-phase-divider';
-  d1.textContent = '1. FÁZE — Základní výcvik (0/5)';
-  board.appendChild(d1);
-
-  const row1 = document.createElement('div');
-  row1.className = 'st-row-4';
-  for (const id of ['combat_base', 'agility_base', 'magic_base', 'build_base']) {
-    row1.appendChild(makeNodeEl(getSkillNodeById(id)));
+  for (const tier of TIERS) {
+    const row = document.createElement('div');
+    row.className = `st-tier ${tier.cls}`;
+    for (const [id, col] of tier.nodes) {
+      const node = getSkillNodeById(id);
+      if (node) row.appendChild(makeNodeEl(node, col));
+    }
+    const lbl = document.createElement('div');
+    lbl.className = 'st-tier-label';
+    lbl.textContent = tier.label;
+    row.appendChild(lbl);
+    board.appendChild(row);
   }
-  board.appendChild(row1);
 
-  // Hybrid Bridges
-  const dh = document.createElement('div');
-  dh.className = 'st-phase-divider';
-  dh.textContent = 'HYBRIDNÍ MOSTY — Vyžadují 3 body v obou sousedních větvích (0/3)';
-  board.appendChild(dh);
-
-  const rowH = document.createElement('div');
-  rowH.className = 'st-row-hybrids';
-  for (const id of ['hybrid_power_dash', 'hybrid_druid', 'hybrid_runic_fort']) {
-    rowH.appendChild(makeNodeEl(getSkillNodeById(id)));
+  // ---- Connector lines between prerequisite nodes ----
+  function collectLinks() {
+    const links = [];
+    for (const node of SKILL_TREE_NODES) {
+      if (node.reqAll) {
+        for (const [reqId, need] of Object.entries(node.reqAll)) links.push({ from: reqId, to: node.id, need });
+      }
+      if (node.reqAny) {
+        for (const group of node.reqAny) {
+          for (const [reqId, need] of Object.entries(group)) links.push({ from: reqId, to: node.id, need });
+        }
+      }
+    }
+    return links;
   }
-  board.appendChild(rowH);
 
-  // Phase 2 (Exclusive A vs B per column)
-  const d2 = document.createElement('div');
-  d2.className = 'st-phase-divider';
-  d2.textContent = '2. FÁZE — Exkluzivní specializace Volba A / Volba B (0/3)';
-  board.appendChild(d2);
-
-  const row2 = document.createElement('div');
-  row2.className = 'st-row-4';
-  const pairs = [
-    ['combat_fencer', 'combat_crusher'],
-    ['agility_acrobat', 'agility_marksman'],
-    ['magic_archmage', 'magic_runesmith'],
-    ['build_architect', 'build_shieldwall']
-  ];
-  for (const [idA, idB] of pairs) {
-    const pairDiv = document.createElement('div');
-    pairDiv.className = 'st-pair';
-    pairDiv.appendChild(makeNodeEl(getSkillNodeById(idA)));
-    pairDiv.appendChild(makeNodeEl(getSkillNodeById(idB)));
-    row2.appendChild(pairDiv);
+  function drawLinks() {
+    if (!board.isConnected) return;
+    const bRect = board.getBoundingClientRect();
+    if (bRect.width < 10) return;
+    linkSvg.setAttribute('width', bRect.width);
+    linkSvg.setAttribute('height', bRect.height);
+    linkSvg.setAttribute('viewBox', `0 0 ${bRect.width} ${bRect.height}`);
+    let paths = '';
+    for (const l of collectLinks()) {
+      const a = board.querySelector(`.st-node[data-id="${l.from}"]`);
+      const b = board.querySelector(`.st-node[data-id="${l.to}"]`);
+      if (!a || !b) continue;
+      const ra = a.getBoundingClientRect();
+      const rb = b.getBoundingClientRect();
+      const x1 = ra.left + ra.width / 2 - bRect.left;
+      const y1 = ra.bottom - bRect.top + 6;
+      const x2 = rb.left + rb.width / 2 - bRect.left;
+      const y2 = rb.top - bRect.top - 3;
+      const midY = (y1 + y2) / 2;
+      const have = getSkillRank(l.from);
+      const targetNode = getSkillNodeById(l.to);
+      const targetBlocked = targetNode && isSkillNodeLockedByExclusive(targetNode);
+      let cls = 'st-link';
+      if (targetBlocked) cls += ' blocked';
+      else if (have >= l.need) cls += ' met';
+      else if (have > 0) cls += ' partial';
+      const branch = targetNode ? targetNode.branch : 'hybrid';
+      paths += `<path class="${cls} link-${branch}" d="M${x1},${y1} C${x1},${midY} ${x2},${midY} ${x2},${y2}" />`;
+      if (cls.includes('met')) {
+        paths += `<path class="st-link-arrow met" d="M${x2 - 5},${y2 - 7} L${x2},${y2} L${x2 + 5},${y2 - 7}" />`;
+      }
+    }
+    linkSvg.innerHTML = paths;
   }
-  board.appendChild(row2);
 
-  // Phase 3 (Ultimate Capstone Perks)
-  const d3 = document.createElement('div');
-  d3.className = 'st-phase-divider';
-  d3.textContent = '3. FÁZE — Finální Ultimate Perk (0/1)';
-  board.appendChild(d3);
-
-  const row3 = document.createElement('div');
-  row3.className = 'st-row-4';
-  for (const id of ['combat_fury', 'agility_shadow_hunter', 'magic_cataclysm', 'build_citadel']) {
-    row3.appendChild(makeNodeEl(getSkillNodeById(id)));
+  requestAnimationFrame(drawLinks);
+  if (typeof ResizeObserver !== 'undefined') {
+    if (board._stResizeObs) board._stResizeObs.disconnect();
+    board._stResizeObs = new ResizeObserver(() => requestAnimationFrame(drawLinks));
+    board._stResizeObs.observe(board);
   }
-  board.appendChild(row3);
+}
+
+// ---- Skill tree hover tooltip (icon-only nodes) ----
+function getSkillTooltipEl() {
+  let tip = document.getElementById('st-tooltip');
+  if (!tip) {
+    const wrap = document.querySelector('.shop-window');
+    if (!wrap) return null;
+    tip = document.createElement('div');
+    tip.id = 'st-tooltip';
+    tip.className = 'st-tooltip ornate-panel hidden';
+    wrap.appendChild(tip);
+  }
+  return tip;
+}
+
+function describeSkillReqs(node) {
+  const lines = [];
+  const reqItem = (id, need) => {
+    const rn = getSkillNodeById(id);
+    const have = getSkillRank(id);
+    const ok = have >= need;
+    return `<span class="st-req ${ok ? 'ok' : 'no'}">${ok ? '✓' : '✗'} ${rn ? rn.name : id} ${Math.min(have, need)}/${need}</span>`;
+  };
+  if (node.reqAll) {
+    const items = Object.entries(node.reqAll).map(([id, need]) => reqItem(id, need)).join('');
+    lines.push(`<div class="st-tip-req"><em>Vyžaduje vše:</em>${items}</div>`);
+  }
+  if (node.reqAny && node.reqAny.length) {
+    const items = node.reqAny.map(group => Object.entries(group).map(([id, need]) => reqItem(id, need)).join('')).join('');
+    const label = node.reqAny.length > 1 ? 'Vyžaduje jedno z:' : 'Vyžaduje:';
+    lines.push(`<div class="st-tip-req"><em>${label}</em>${items}</div>`);
+  }
+  if (node.exclusiveWith) {
+    const ex = getSkillNodeById(node.exclusiveWith);
+    lines.push(`<div class="st-tip-excl">⚔ Vylučuje se s: <strong>${ex ? ex.name : node.exclusiveWith}</strong></div>`);
+  }
+  return lines.join('');
+}
+
+function showSkillTooltip(nodeId, anchorEl) {
+  const node = getSkillNodeById(nodeId);
+  const tip = getSkillTooltipEl();
+  const wrap = document.querySelector('.shop-window');
+  if (!node || !tip || !wrap || !anchorEl) return;
+
+  const rank = getSkillRank(node.id);
+  const maxed = rank >= node.max;
+  const exclLocked = isSkillNodeLockedByExclusive(node);
+  const unlocked = isSkillNodeUnlocked(node);
+  const canBuy = canUpgradeSkillNode(node.id);
+
+  let phaseTxt = `${node.phase}. FÁZE`;
+  if (node.phase === 1.5) phaseTxt = 'HYBRIDNÍ MOST';
+  if (node.phase === 2 && node.slot) phaseTxt = `2. FÁZE • VOLBA ${node.slot}`;
+  if (node.phase === 3) phaseTxt = '3. FÁZE • FINÁLNÍ PERK';
+  const branchTxt = node.branch === 'hybrid' && node.between
+    ? node.between.map(b => ({ combat: 'BOJ', agility: 'AGILITA', magic: 'MAGIE', build: 'BUILD' })[b] || b).join(' + ')
+    : ({ combat: 'BOJ', agility: 'AGILITA', magic: 'MAGIE', build: 'BUILD' })[node.branch] || node.branch;
+
+  let statusCls = 'locked';
+  let statusTxt = '🔒 Zamčeno – splň požadavky';
+  if (maxed) { statusCls = 'maxed'; statusTxt = '✓ Maximální úroveň'; }
+  else if (exclLocked) { statusCls = 'excl'; statusTxt = '✖ Zvolena druhá cesta'; }
+  else if (canBuy) { statusCls = 'buy'; statusTxt = '⭐ Klikni pro vylepšení (−1 bod)'; }
+  else if (unlocked) { statusCls = 'nopts'; statusTxt = 'Odemčeno – chybí body schopností'; }
+
+  const pips = Array.from({ length: node.max }, (_, i) => `<span class="st-pip ${i < rank ? 'on' : ''}"></span>`).join('');
+  const iconHtml = node.img
+    ? `<img src="${node.img}" alt="" class="st-tip-icon" />`
+    : `<span class="st-tip-icon st-tip-emoji">${node.icon}</span>`;
+
+  tip.className = `st-tooltip ornate-panel branch-${node.branch}`;
+  tip.innerHTML = `
+    <div class="st-tip-head">
+      ${iconHtml}
+      <div class="st-tip-titles">
+        <div class="st-tip-name">${node.name}</div>
+        <div class="st-tip-tag">${branchTxt} • ${phaseTxt}</div>
+      </div>
+    </div>
+    <div class="st-tip-rankrow"><div class="st-pips">${pips}</div><span class="st-tip-rank">${rank}/${node.max}</span></div>
+    <div class="st-tip-desc">${node.desc}</div>
+    ${describeSkillReqs(node)}
+    <div class="st-tip-status ${statusCls}">${statusTxt}</div>
+  `;
+
+  // Position next to the hovered icon, clamped inside the Armory window
+  const wRect = wrap.getBoundingClientRect();
+  const aRect = anchorEl.getBoundingClientRect();
+  const tW = tip.offsetWidth;
+  const tH = tip.offsetHeight;
+  const gap = 14;
+  let left = aRect.right - wRect.left + gap;
+  if (left + tW > wRect.width - 14) left = aRect.left - wRect.left - gap - tW;
+  if (left < 14) left = Math.max(14, Math.min(wRect.width - tW - 14, aRect.left - wRect.left + aRect.width / 2 - tW / 2));
+  let top = aRect.top - wRect.top + aRect.height / 2 - tH / 2;
+  top = Math.max(58, Math.min(wRect.height - tH - 58, top));
+  tip.style.left = `${Math.round(left)}px`;
+  tip.style.top = `${Math.round(top)}px`;
+}
+
+function hideSkillTooltip() {
+  const tip = document.getElementById('st-tooltip');
+  if (tip) tip.classList.add('hidden');
 }
 
 function hireTroop(tr) {
@@ -825,6 +1191,16 @@ function loadProgressFromLocal() {
   }
 }
 
+function activateShopTab(tabId) {
+  hideShopTooltip();
+  hideSkillTooltip();
+  document.querySelectorAll('.shop-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === tabId));
+  if (tabId === 'tab-skills') {
+    renderSkillTreeUI();
+  }
+}
+
 function toggleShopModal(forceState) {
   const modal = document.getElementById('shop-modal');
   const isHidden = modal.classList.contains('hidden');
@@ -833,14 +1209,43 @@ function toggleShopModal(forceState) {
   if (shouldOpen) {
     state.paused = true;
     if (typeof clearAllInputs === 'function') clearAllInputs();
-    renderShopModal();
     modal.classList.remove('hidden');
+    renderShopModal();
   } else {
     state.paused = false;
     if (typeof clearAllInputs === 'function') clearAllInputs();
+    hideShopTooltip();
+    hideSkillTooltip();
     modal.classList.add('hidden');
   }
   syncBattleMusicState();
+}
+
+function toggleSkillTreeModal(forceState) {
+  const modal = document.getElementById('shop-modal');
+  if (!modal) return;
+  const isHidden = modal.classList.contains('hidden');
+  const skillPane = document.getElementById('tab-skills');
+  const onSkills = skillPane && skillPane.classList.contains('active');
+
+  if (forceState === true) {
+    if (isHidden) toggleShopModal(true);
+    activateShopTab('tab-skills');
+    return;
+  }
+  if (forceState === false) {
+    if (!isHidden) toggleShopModal(false);
+    return;
+  }
+  // Default toggle [K]: open directly onto Skill Tree tab, or close if already viewing it
+  if (isHidden) {
+    toggleShopModal(true);
+    activateShopTab('tab-skills');
+  } else if (!onSkills) {
+    activateShopTab('tab-skills');
+  } else {
+    toggleShopModal(false);
+  }
 }
 
 function triggerEndModal(victory) {
@@ -925,15 +1330,35 @@ if (potionSlotBtn) {
 document.getElementById('btn-shop-open').addEventListener('click', () => {
   if (state && state.running) toggleShopModal(true);
 });
+const stOpenBtn = document.getElementById('btn-skill-tree-open');
+if (stOpenBtn) {
+  stOpenBtn.addEventListener('click', () => {
+    if (state && state.running) toggleSkillTreeModal(true);
+  });
+}
+const stShopBtn = document.getElementById('btn-open-tree-from-shop');
+if (stShopBtn) {
+  stShopBtn.addEventListener('click', () => {
+    if (state && state.running) toggleSkillTreeModal(true);
+  });
+}
+const stCloseBtn = document.getElementById('btn-skill-tree-close');
+if (stCloseBtn) {
+  stCloseBtn.addEventListener('click', () => toggleSkillTreeModal(false));
+}
+const hudSpBadge = document.getElementById('hud-sp-badge');
+if (hudSpBadge) {
+  hudSpBadge.style.cursor = 'pointer';
+  hudSpBadge.addEventListener('click', () => {
+    if (state && state.running) toggleSkillTreeModal(true);
+  });
+}
 document.getElementById('btn-shop-close').addEventListener('click', () => toggleShopModal(false));
 document.getElementById('btn-shop-resume').addEventListener('click', () => toggleShopModal(false));
 
 document.querySelectorAll('.shop-tab').forEach(tabBtn => {
   tabBtn.addEventListener('click', () => {
-    document.querySelectorAll('.shop-tab').forEach(b => b.classList.remove('active'));
-    document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
-    tabBtn.classList.add('active');
-    document.getElementById(tabBtn.dataset.tab).classList.add('active');
+    activateShopTab(tabBtn.dataset.tab);
   });
 });
 

@@ -14,22 +14,22 @@ const SKILL_TREE_NODES = [
   // PHASE 1 (0/5)
   {
     id: 'combat_base', branch: 'combat', phase: 1, max: 5,
-    name: 'Bojový výcvik', icon: '⚔️',
+    name: 'Bojový výcvik', icon: '⚔️', img: 'icons/skill_combat_base.jpg',
     desc: '+12 % melee DMG a +10 % síla ultimátky za úroveň.'
   },
   {
     id: 'agility_base', branch: 'agility', phase: 1, max: 5,
-    name: 'Výcvik obratnosti', icon: '💨',
+    name: 'Výcvik obratnosti', icon: '💨', img: 'icons/skill_agility_base.jpg',
     desc: '-1.2 s cooldown spellu [SHIFT] a +5 % rychlost pohybu za úroveň.'
   },
   {
     id: 'magic_base', branch: 'magic', phase: 1, max: 5,
-    name: 'Výcvik magie', icon: '✨',
+    name: 'Výcvik magie', icon: '✨', img: 'icons/skill_magic_base.jpg',
     desc: 'Odemyká kouzlo na [RMB]. +18 % DMG kouzel, +20 % regen many a -8 % CD spellů.'
   },
   {
     id: 'build_base', branch: 'build', phase: 1, max: 5,
-    name: 'Výcvik stavění', icon: '🔨',
+    name: 'Výcvik stavění', icon: '🔨', img: 'icons/skill_build_base.jpg',
     desc: '+14 % HP bran, +25 % opravy [F] a +12 % zlata. Na 5/5 odemkne Kamenné brány a Rytíře.'
   },
 
@@ -37,19 +37,19 @@ const SKILL_TREE_NODES = [
   {
     id: 'hybrid_power_dash', branch: 'hybrid', between: ['combat', 'agility'], phase: 1.5, max: 3,
     reqAll: { combat_base: 3, agility_base: 3 },
-    name: 'Power Dash', icon: '💥',
+    name: 'Power Dash', icon: '💥', img: 'icons/power_dash.jpg',
     desc: 'HYBRID (Boj 3 + Agilita 3): [SHIFT] prorazí nepřátele za 25/40/60 % DMG a odhodí je (+bleed u dýk / +stun u 2H). Odemkne Drtiče a Akrobata.'
   },
   {
     id: 'hybrid_druid', branch: 'hybrid', between: ['agility', 'magic'], phase: 1.5, max: 3,
     reqAll: { agility_base: 3, magic_base: 3 },
-    name: 'Přírodní pouto', icon: '🐺',
+    name: 'Přírodní pouto', icon: '🐺', img: 'icons/skill_hybrid_druid.jpg',
     desc: 'HYBRID (Agilita 3 + Magie 3): [SHIFT] zanechá kořeny (slow + jed); střely/kouzla mají 12/22/32 % šanci vyvolat vlka. Odemkne Mistra kuše a Arcimága.'
   },
   {
     id: 'hybrid_runic_fort', branch: 'hybrid', between: ['magic', 'build'], phase: 1.5, max: 3,
     reqAll: { magic_base: 3, build_base: 3 },
-    name: 'Runové opevnění', icon: '💠',
+    name: 'Runové opevnění', icon: '💠', img: 'icons/skill_hybrid_runic_fort.jpg',
     desc: 'HYBRID (Magie 3 + Build 3): Kouzlo u brány ji magicky nabije (20/38/60 DPS); pasti +25/50/75 % magic DMG a odemkne Runové miny. Odemkne Runového kováře a Architekta.'
   },
 

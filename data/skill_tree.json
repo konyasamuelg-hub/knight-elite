@@ -13,6 +13,7 @@
       "max": 5,
       "name": "Bojový výcvik",
       "icon": "⚔️",
+      "img": "icons/skill_combat_base.jpg",
       "desc": "+12 % melee poškození a +10 % síla/efekt ultimátky za úroveň."
     },
     {
@@ -22,6 +23,7 @@
       "max": 5,
       "name": "Výcvik obratnosti",
       "icon": "💨",
+      "img": "icons/skill_agility_base.jpg",
       "desc": "-1.2 s cooldown spellu [SHIFT] a +5 % rychlost pohybu za úroveň."
     },
     {
@@ -31,6 +33,7 @@
       "max": 5,
       "name": "Výcvik magie",
       "icon": "✨",
+      "img": "icons/skill_magic_base.jpg",
       "desc": "Odemyká kouzlo na [RMB]. +18 % DMG kouzel, +20 % regenerace many a -8 % CD spellů."
     },
     {
@@ -40,6 +43,7 @@
       "max": 5,
       "name": "Výcvik stavění",
       "icon": "🔨",
+      "img": "icons/skill_build_base.jpg",
       "desc": "+14 % HP bran, +25 % rychlost oprav [F] a +12 % zlata. Na 5/5 odemkne Kamenné brány a Kasárny."
     },
     {
@@ -51,6 +55,7 @@
       "reqAll": { "combat_base": 3, "agility_base": 3 },
       "name": "Power Dash",
       "icon": "💥",
+      "img": "icons/power_dash.jpg",
       "desc": "HYBRID (Boj 3 + Agilita 3): [SHIFT] prorazí nepřátele za 25/40/60 % DMG zbraně a odhodí je od bran (+krvácení u dýk / +omráčení u 2H). Odemkne Drtiče a Akrobata."
     },
     {
@@ -62,6 +67,7 @@
       "reqAll": { "agility_base": 3, "magic_base": 3 },
       "name": "Přírodní pouto",
       "icon": "🐺",
+      "img": "icons/skill_hybrid_druid.jpg",
       "desc": "HYBRID (Agilita 3 + Magie 3): [SHIFT] zanechá trnité kořeny (slow + jed); střely a kouzla mají 12/22/32 % šanci vyvolat vlka. Odemkne Mistra kuše a Arcimága."
     },
     {
@@ -73,6 +79,7 @@
       "reqAll": { "magic_base": 3, "build_base": 3 },
       "name": "Runové opevnění",
       "icon": "💠",
+      "img": "icons/skill_hybrid_runic_fort.jpg",
       "desc": "HYBRID (Magie 3 + Build 3): Kouzlo u brány ji nabije runami (20/38/60 DPS útočníkům); pasti dávají +25/50/75 % magic DMG a odemkne Runové miny. Odemkne Runového kováře a Architekta."
     },
     {

@@ -20,6 +20,7 @@
         <button id="btn-sound" class="portal-btn" title="Rychle zapnout/vypnout veškerý zvuk">🔊 Zvuk: ZAP</button>
         <button id="btn-settings" class="portal-btn" title="Nastavení hlasitosti (Main, Hudba, Effects)">⚙️ Nastavení</button>
         <button id="btn-shop-open" class="portal-btn highlight-btn" title="Zbrojnice a Vylepšení (Mezerník / ESC)">🏰 Zbrojnice &amp; Hrad [SPACE]</button>
+        <button id="btn-skill-tree-open" class="portal-btn skill-open-btn" title="Strom schopností [K]">⭐ Strom schopností [K]</button>
         <button id="btn-help" class="portal-btn" title="Ovládání">❓ Ovládání</button>
       </div>
     </div>
@@ -308,13 +309,14 @@
               <div id="list-troops" class="troop-grid"></div>
             </div>
 
-            <!-- TAB 4: Branching RPG Skill Tree (4 Columns x 3 Phases + 3 Hybrid Bridges) -->
+            <!-- TAB 4: Skill Tree (Unified Parchment & Forged-Iron Tab) -->
             <div id="tab-skills" class="tab-pane">
-              <div class="skill-tree-topbar">
-                <div class="st-identity">
+              <div class="skill-tree-topbar parchment-topbar">
+                <div class="st-identity parchment-identity">
                   <span class="st-title-pill">🏷️ Titul: <strong id="tree-hero-title">Dobrodruh</strong></span>
                   <span class="st-loadout-pill">⚔️ Sestava: <strong id="tree-loadout-label">1H + Střelná</strong></span>
-                  <span class="st-pts-pill">⭐ Volné body: <strong id="tree-sp">1</strong> | Investováno: <strong id="tree-spent">0</strong></span>
+                  <span class="st-pts-pill">⭐ Investováno: <strong id="tree-spent">0</strong></span>
+                  <span class="st-lvl-pill">🏅 Úroveň: <strong id="tree-lvl">1</strong></span>
                 </div>
                 <button id="btn-skill-respec" class="respec-btn">🔄 Respec (150 🪙)</button>
               </div>

@@ -663,7 +663,7 @@ function drawGame() {
   // Subtle ground shadow & archetype aura ring under hero
   ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
   ctx.beginPath();
-  ctx.ellipse(0, 18, 17, 9, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 6, 18, 13, 0, 0, Math.PI * 2);
   ctx.fill();
 
   let auraColor = null;
@@ -676,54 +676,15 @@ function drawGame() {
     ctx.strokeStyle = auraColor;
     ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.ellipse(0, 16, 21, 12, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 4, 22, 16, 0, 0, Math.PI * 2);
     ctx.stroke();
   }
 
-  // Choose 4-way sprite column from aim angle: 0=down, 1=up, 2=right, 3=left
-  let col = 0;
-  const deg = p.angle * (180 / Math.PI);
-  if (deg >= -45 && deg <= 45) col = 2;       // right
-  else if (deg > 45 && deg < 135) col = 0;    // down
-  else if (deg < -45 && deg > -135) col = 1;  // up
-  else col = 3;                               // left
-
-  const walkBob = p.isMoving ? Math.sin((p.walkTimer || 0) * Math.PI) * 2.2 : 0;
-  const weaponBehind = (col === 1 && p.swingTimer <= 0);
-
-  // Flowing cape behind hero for Blood Coat, Paladin Set, and Royal Elite armor
-  drawHeroCape(ctx, p, col, walkBob);
-
-  // Draw Melee Slash Trail & Weapon BEHIND hero when aiming UP (idle)
-  if (weaponBehind) {
-    drawHeroShield(ctx, p, activeCombos, walkBob);
-    drawHeroEquippedWeapon(ctx, p, activeCombos, walkBob);
-  }
-
-  // Active armor sprite selection
-  const activeHeroSprite = getActiveHeroArmorSprite(activeCombos);
-
-  if (activeHeroSprite && activeHeroSprite.loaded) {
-    const frameCount = activeHeroSprite.frames || 4;
-    const row = p.isMoving ? (Math.floor(p.walkTimer || 0) % frameCount) : 0;
-    const cs = activeHeroSprite.cellSize || 128;
-    const drawSz = 66;
-    const prevSmooth = ctx.imageSmoothingEnabled;
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(
-      activeHeroSprite.img,
-      col * cs,
-      row * cs,
-      cs,
-      cs,
-      -drawSz / 2,
-      -drawSz / 2 - 4,
-      drawSz,
-      drawSz
-    );
-    ctx.imageSmoothingEnabled = prevSmooth;
+  // Render new modular hand-drawn top-down hero (body + articulated arms + weapons in hands)
+  if (isModularHeroReady()) {
+    drawModularHero(ctx, p, activeCombos);
   } else {
-    // Fallback procedural knight if sprite is still loading
+    // Fallback procedural knight if sprites are still loading
     ctx.save();
     ctx.rotate(p.angle);
     ctx.fillStyle = '#e2e8f0';
@@ -734,12 +695,6 @@ function drawGame() {
     ctx.lineWidth = 2.5;
     ctx.stroke();
     ctx.restore();
-  }
-
-  // Draw Shield & Animated Weapon IN FRONT of hero (normal facing or mid-swing)
-  if (!weaponBehind) {
-    drawHeroShield(ctx, p, activeCombos, walkBob);
-    drawHeroEquippedWeapon(ctx, p, activeCombos, walkBob);
   }
 
   // Luminous Animated Melee Slash Trail (always rendered crisp on top!)
@@ -780,6 +735,333 @@ function drawGame() {
     ctx.fillText(ft.text, ft.x, ft.y);
   }
 
+  ctx.restore();
+}
+
+// --------------------------------------------------------------------------
+// MODULAR TOP-DOWN HAND-DRAWN HERO RIG (Body + Left/Right Arms + 1H/2H Grips)
+// --------------------------------------------------------------------------
+const MODULAR_HERO_SPRITES = {};
+(function preloadModularHero() {
+  const map = {
+    body: 'sprites/hero_body.png',
+    // Top-down facing +X: top (-Y) shoulder uses the sleeve curving down-right;
+    // bottom (+Y) shoulder uses the sleeve curving up-right.
+    armUpper: 'sprites/hero_arm_right.png',
+    armLower: 'sprites/hero_arm_left.png'
+  };
+  for (const [k, src] of Object.entries(map)) {
+    const img = new Image();
+    img.src = src;
+    MODULAR_HERO_SPRITES[k] = img;
+  }
+})();
+
+function isModularHeroReady() {
+  const b = MODULAR_HERO_SPRITES.body;
+  const u = MODULAR_HERO_SPRITES.armUpper;
+  const l = MODULAR_HERO_SPRITES.armLower;
+  return !!(b && u && l && b.complete && u.complete && l.complete && b.naturalWidth > 0);
+}
+
+function getModularHandPos(sh, vec, rot) {
+  const c = Math.cos(rot);
+  const s = Math.sin(rot);
+  return {
+    x: sh.x + vec.x * c - vec.y * s,
+    y: sh.y + vec.x * s + vec.y * c
+  };
+}
+
+function drawTopDownCape(ctx, p, walkSwing) {
+  const armor = state.equippedArmor;
+  let capeColor = null;
+  let trimColor = null;
+  if (armor === 'armor_blood_coat') { capeColor = '#7f1d1d'; trimColor = '#ef4444'; }
+  else if (armor === 'armor_paladin') { capeColor = '#e2e8f0'; trimColor = '#facc15'; }
+  else if (armor === 'armor_4') { capeColor = '#991b1b'; trimColor = '#f59e0b'; }
+  if (!capeColor) return;
+
+  ctx.save();
+  ctx.fillStyle = capeColor;
+  ctx.strokeStyle = trimColor;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(-4, -15);
+  ctx.quadraticCurveTo(-18, -18 + walkSwing * 2.5, -24, -10 + walkSwing * 3);
+  ctx.lineTo(-27 - Math.abs(walkSwing) * 2, walkSwing * 2.2);
+  ctx.lineTo(-24, 10 + walkSwing * 3);
+  ctx.quadraticCurveTo(-18, 18 + walkSwing * 2.5, -4, 15);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawShieldAtHand(ctx, handPos, shieldRot, p, activeCombos) {
+  ctx.save();
+  ctx.translate(handPos.x, handPos.y);
+  ctx.rotate(shieldRot);
+
+  if (p.isBlocking) {
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.9)';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.arc(4, 0, 17, -1.05, 1.05);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = activeCombos.thornsTank ? '#334155' : '#991b1b';
+  ctx.strokeStyle = '#fbbf24';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-4, -11);
+  ctx.lineTo(4, -9);
+  ctx.lineTo(7, 0);
+  ctx.lineTo(4, 9);
+  ctx.lineTo(-4, 11);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#fde047';
+  ctx.beginPath();
+  ctx.arc(1, 0, 2.8, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (activeCombos.thornsTank) {
+    ctx.fillStyle = '#e2e8f0';
+    for (const sy of [-7, 0, 7]) {
+      ctx.beginPath();
+      ctx.moveTo(6, sy - 2);
+      ctx.lineTo(12, sy);
+      ctx.lineTo(6, sy + 2);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+function drawModularHero(ctx, p, activeCombos) {
+  // Uniform 1.5x pixel scale across 48x48 body, 32x32 arms, and 32x32 weapon sprites
+  const S = 1.5;
+  const walkSwing = p.isMoving ? Math.sin((p.walkTimer || 0) * Math.PI) : 0;
+  const breathe = Math.sin(performance.now() * 0.004) * 0.03;
+
+  // Shoulder sockets in hero-local coords (+X = facing direction, -Y = left side, +Y = right side)
+  const L_SH = { x: 0.5 * S, y: -12.5 * S };
+  const R_SH = { x: 0.5 * S, y: 12.5 * S };
+  // Vector from shoulder pivot pixel to peach fist center pixel (at armRot = 0)
+  const L_VEC = { x: 14.0 * S, y: 5.0 * S };
+  const R_VEC = { x: 14.0 * S, y: -5.0 * S };
+
+  const mw = getMeleeWeapon();
+  const rw = getRangedWeapon();
+  const isRanged = state.activeSlot === 'ranged';
+  const handType = mw.handType || '1h';
+  const shieldOk = !isRanged && (typeof isShieldActiveInLoadout === 'function'
+    ? isShieldActiveInLoadout()
+    : (handType !== '2h' && state.ownedArmor.includes('shield_battle')));
+
+  const combo = p.swingCombo || 1;
+  let swingT = 0;
+  let swingEase = 0;
+  let isSwinging = !isRanged && p.swingTimer > 0;
+  if (isSwinging) {
+    const dur = p.swingDuration || 0.2;
+    swingT = Math.max(0, Math.min(1, 1 - p.swingTimer / dur));
+    swingEase = 1 - Math.pow(1 - swingT, 3);
+  }
+
+  // Compute body twist, shoulder offsets, and left/right arm rotations per weapon grip!
+  let bodyTwist = walkSwing * 0.07;
+  let lSh = { x: L_SH.x, y: L_SH.y };
+  let rSh = { x: R_SH.x, y: R_SH.y };
+  let lArmRot = -0.52 - walkSwing * 0.24;
+  let rArmRot = 0.20 + walkSwing * 0.14 + breathe;
+  let weaponAngle = 0;
+  let weaponMode = isRanged ? 'ranged' : handType;
+
+  if (weaponMode === 'ranged') {
+    // Two-handed aiming stance: left arm forward supporting bow/stock, right arm drawing string/trigger
+    const recoil = p.recoilTimer > 0 ? (p.recoilTimer / 0.16) * 4.5 : 0;
+    lSh = { x: L_SH.x + 2.5 - recoil * 0.5, y: L_SH.y + 1.5 };
+    rSh = { x: R_SH.x - 1.5 - recoil * 0.7, y: R_SH.y - 2.0 };
+    lArmRot = 0.34 + breathe * 0.5;
+    rArmRot = -0.56 - breathe * 0.5;
+    bodyTwist = -0.10 + walkSwing * 0.04;
+  } else if (weaponMode === '2h') {
+    // TWO-HANDED GRIP: Both arms angle inward onto the heavy shaft & cleave together with torso twist!
+    if (isSwinging) {
+      const halfArc = Math.min(1.42, (mw.arc || 2.2) * 0.54);
+      const swingDelta = -combo * halfArc + combo * (halfArc * 2) * swingEase;
+      bodyTwist = swingDelta * 0.62;
+      const localSwing = swingDelta - bodyTwist;
+      lSh = { x: L_SH.x + 5.5, y: L_SH.y + 1.5 };
+      rSh = { x: R_SH.x + 2.5, y: R_SH.y - 1.5 };
+      lArmRot = 0.34 + localSwing * 0.55;
+      rArmRot = -0.58 + localSwing * 0.55;
+      weaponAngle = localSwing;
+    } else {
+      // Ready 2H guard: heavy shaft gripped cleanly in front of chest by both hands
+      bodyTwist = 0.14 + walkSwing * 0.06;
+      lSh = { x: L_SH.x + 5.5, y: L_SH.y + 1.5 };
+      rSh = { x: R_SH.x + 2.5, y: R_SH.y - 1.5 };
+      lArmRot = 0.34 + breathe;
+      rArmRot = -0.58 - breathe;
+    }
+  } else if (weaponMode === 'dagger') {
+    // DUAL DAGGERS: Both arms forward (left arm offset slightly outward to the left); alternating combo thrusts
+    const thrust = isSwinging ? Math.sin(swingT * Math.PI) : 0;
+    const rThrust = combo > 0 ? thrust : -thrust * 0.25;
+    const lThrust = combo < 0 ? thrust : -thrust * 0.25;
+    lSh = { x: L_SH.x + lThrust * 7, y: L_SH.y - 3.0 };
+    rSh = { x: R_SH.x + rThrust * 7, y: R_SH.y };
+    lArmRot = -0.14 + lThrust * 0.28 - walkSwing * 0.12;
+    rArmRot = 0.12 - rThrust * 0.28 + walkSwing * 0.12;
+    bodyTwist = (rThrust - lThrust) * 0.16 + walkSwing * 0.06;
+  } else {
+    // ONE-HANDED GRIP: Right arm wields & swings weapon solo; left arm only shown when holding Battle Shield
+    if (isSwinging) {
+      const halfArc = Math.min(1.25, (mw.arc || 1.7) * 0.56);
+      const swingDelta = -combo * halfArc + combo * (halfArc * 2) * swingEase;
+      bodyTwist = swingDelta * 0.16;
+      const localSwing = swingDelta - bodyTwist;
+      rArmRot = Math.max(-1.05, Math.min(1.05, localSwing * 0.72));
+      weaponAngle = localSwing;
+      if (shieldOk) {
+        lSh = { x: L_SH.x, y: L_SH.y - 2.5 };
+        lArmRot = p.isBlocking ? 0.42 : 0.14;
+      }
+    } else {
+      rArmRot = 0.22 + walkSwing * 0.14 + breathe;
+      weaponAngle = rArmRot + 0.16;
+      if (shieldOk) {
+        lSh = { x: L_SH.x, y: L_SH.y - 2.5 };
+        lArmRot = p.isBlocking ? 0.46 : 0.14 - walkSwing * 0.08;
+      }
+    }
+  }
+
+  const showLeftArm = (weaponMode === '2h' || weaponMode === 'dagger' || weaponMode === 'ranged' || shieldOk);
+  const lHand = getModularHandPos(lSh, L_VEC, lArmRot);
+  const rHand = getModularHandPos(rSh, R_VEC, rArmRot);
+
+  // Rotate whole hero assembly toward aim direction (or swingDir mid-swing) + torso twist
+  ctx.save();
+  const baseFacing = isSwinging ? p.swingDir : p.angle;
+  ctx.rotate(baseFacing + bodyTwist);
+
+  const prevSmooth = ctx.imageSmoothingEnabled;
+  ctx.imageSmoothingEnabled = false;
+
+  // 1. Subtle animated top-down walking boots peeking beneath shoulders during strides
+  if (p.isMoving) {
+    ctx.fillStyle = '#3b2414';
+    ctx.strokeStyle = '#140c06';
+    ctx.lineWidth = 1.2;
+    const stride = walkSwing * 7;
+    ctx.beginPath();
+    ctx.ellipse(stride, -8, 5.5, 3.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(-stride, 8, 5.5, 3.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // 2. Flowing cape behind hero for heavy/royal armors
+  drawTopDownCape(ctx, p, walkSwing);
+
+  // 3. Draw Left Arm (only when holding a 2H weapon, second weapon, ranged, or shield) & Right Arm
+  if (showLeftArm) {
+    ctx.save();
+    ctx.translate(lSh.x, lSh.y);
+    ctx.rotate(lArmRot);
+    ctx.drawImage(MODULAR_HERO_SPRITES.armUpper, -8.5 * S, -11.5 * S, 32 * S, 32 * S);
+    ctx.restore();
+  }
+
+  ctx.save();
+  ctx.translate(rSh.x, rSh.y);
+  ctx.rotate(rArmRot);
+  ctx.drawImage(MODULAR_HERO_SPRITES.armLower, -8.5 * S, -18.5 * S, 32 * S, 32 * S);
+  ctx.restore();
+
+  // 4. Draw Hero Body on top of shoulder seams so sleeves blend seamlessly into tunic!
+  ctx.drawImage(MODULAR_HERO_SPRITES.body, -23.5 * S, -23.5 * S, 48 * S, 48 * S);
+
+  // 5. Draw Weapons & Shield directly in the exact peach hand coordinates!
+  const drawWeaponEnchant = () => {
+    if (activeCombos.blessingLord) {
+      ctx.shadowColor = '#f97316';
+      ctx.shadowBlur = 12;
+    } else if (activeCombos.holyEnhance) {
+      ctx.shadowColor = '#fde047';
+      ctx.shadowBlur = 10;
+    }
+  };
+
+  if (weaponMode === 'ranged') {
+    // Ranged weapon anchored cleanly between supporting left hand and trigger right hand
+    ctx.save();
+    const midX = (lHand.x + rHand.x) * 0.5;
+    const midY = (lHand.y + rHand.y) * 0.5;
+    ctx.translate(midX - 10, midY - 2);
+    drawRangedWeaponSprite(ctx, rw, p);
+    ctx.restore();
+  } else if (weaponMode === '2h') {
+    // TWO-HANDED: Shaft anchored at rear (right) fist and aligned straight through lead (left) fist!
+    const gripAngle = Math.atan2(lHand.y - rHand.y, lHand.x - rHand.x);
+    ctx.save();
+    drawWeaponEnchant();
+    ctx.translate(rHand.x + Math.cos(gripAngle) * 4, rHand.y + Math.sin(gripAngle) * 4);
+    ctx.rotate(gripAngle);
+    drawSingleMeleeSprite(ctx, mw);
+    ctx.restore();
+
+    // Crisp pixel-art finger wrap over shaft at both fists
+    for (const hPos of [rHand, lHand]) {
+      ctx.save();
+      ctx.translate(hPos.x, hPos.y);
+      ctx.rotate(gripAngle);
+      ctx.fillStyle = '#c88b55';
+      ctx.fillRect(-3.5, -3.5, 7, 7);
+      ctx.fillStyle = '#f2be8c';
+      ctx.fillRect(-2.5, -2.5, 5, 5);
+      ctx.restore();
+    }
+  } else if (weaponMode === 'dagger') {
+    // DUAL DAGGERS: One in right fist, one in left fist!
+    ctx.save();
+    drawWeaponEnchant();
+    ctx.translate(rHand.x, rHand.y);
+    ctx.rotate(rArmRot + 0.14);
+    drawSingleMeleeSprite(ctx, mw);
+    ctx.restore();
+
+    ctx.save();
+    drawWeaponEnchant();
+    ctx.translate(lHand.x, lHand.y);
+    ctx.rotate(lArmRot - 0.14);
+    drawSingleMeleeSprite(ctx, mw);
+    ctx.restore();
+  } else {
+    // ONE-HANDED: Weapon held solo in right fist + optional Battle Shield in left fist!
+    if (shieldOk) {
+      drawShieldAtHand(ctx, lHand, p.isBlocking ? 0.08 : (lArmRot - 0.35), p, activeCombos);
+    }
+    ctx.save();
+    drawWeaponEnchant();
+    ctx.translate(rHand.x, rHand.y);
+    ctx.rotate(weaponAngle);
+    drawSingleMeleeSprite(ctx, mw);
+    ctx.restore();
+  }
+
+  ctx.imageSmoothingEnabled = prevSmooth;
   ctx.restore();
 }
 
@@ -945,8 +1227,35 @@ function drawMeleeSlashTrail(ctx, p, activeCombos) {
   ctx.restore();
 }
 
+// Custom hand-drawn weapon sprites (32x32 diagonal bottom-left grip -> top-right tip)
+const WEAPON_SPRITES = {};
+(function preloadWeaponSprites() {
+  const map = {
+    rusty_sword: 'icons/rusty_sword.png'
+  };
+  for (const [id, src] of Object.entries(map)) {
+    const img = new Image();
+    img.src = src;
+    WEAPON_SPRITES[id] = img;
+  }
+})();
+
 function drawSingleMeleeSprite(ctx, w) {
   const id = w.id;
+  // Use custom hand-drawn weapon sprite if available (same 1.5x pixel scale = 48px for 32x32 art!)
+  const customImg = WEAPON_SPRITES[id];
+  if (customImg && customImg.complete && customImg.naturalWidth > 0) {
+    ctx.save();
+    const prevSmooth = ctx.imageSmoothingEnabled;
+    ctx.imageSmoothingEnabled = false;
+    const sz = 48;
+    ctx.rotate(Math.PI / 4);
+    ctx.drawImage(customImg, -sz * 0.22, -sz * 0.78, sz, sz);
+    ctx.imageSmoothingEnabled = prevSmooth;
+    ctx.restore();
+    return;
+  }
+
   // Drawn pointing right (+X) from grip at (0,0)
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';

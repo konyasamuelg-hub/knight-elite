@@ -260,6 +260,8 @@ window.addEventListener('keydown', (e) => {
     updateHud();
   } else if (k === 'h') {
     useHealingPotion();
+  } else if (k === 'k') {
+    if (typeof toggleSkillTreeModal === 'function') toggleSkillTreeModal();
   } else if (k === 'r') {
     useUltimateRoar();
   } else if (e.key === 'Shift') {
@@ -267,6 +269,11 @@ window.addEventListener('keydown', (e) => {
     usePlayerDash();
   } else if (e.code === 'Space' || e.key === 'Escape') {
     e.preventDefault();
+    const stModal = document.getElementById('skill-tree-modal');
+    if (stModal && !stModal.classList.contains('hidden')) {
+      if (typeof toggleSkillTreeModal === 'function') toggleSkillTreeModal(false);
+      return;
+    }
     const bModal = document.getElementById('blessing-modal');
     if (bModal && !bModal.classList.contains('hidden')) {
       if (typeof devBlessingSandboxMode !== 'undefined' && devBlessingSandboxMode) {
